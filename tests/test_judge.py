@@ -1,4 +1,5 @@
 from dbt_macro_test.engine import CaseResult, RawRun, error_text, judge_error, judge_warning
+from dbt_macro_test.spec.expectation import TextMatch
 
 
 def run(*results: CaseResult, exception: str | None = None) -> RawRun:
@@ -126,3 +127,62 @@ def test_a_case_that_ended_in_an_error_fails_and_shows_the_error() -> None:
 
     assert not verdict.passed
     assert verdict.detail == "the case ended in an error: boom"
+
+
+def test_an_error_that_a_pattern_finds_passes_and_the_verdict_says_it_matched() -> None:
+    verdict = judge_error(
+        TextMatch(pattern=r"must not be negative, got -\d+"), run(exception=DBT_STOPPED)
+    )
+
+    assert verdict.passed
+    assert verdict.detail == "the error matches 'must not be negative, got -\\d+'"
+
+
+def test_an_error_that_a_pattern_does_not_find_fails_and_shows_the_text() -> None:
+    verdict = judge_error(TextMatch(pattern=r"got \+\d+"), run(exception=DBT_STOPPED))
+
+    assert not verdict.passed
+    assert "expected an error matching 'got \\+\\d+'" in verdict.detail
+    assert "but the error was: x must not be negative, got -5" in verdict.detail
+
+
+def test_a_pattern_is_searched_for_not_matched_from_the_start() -> None:
+    assert judge_error(TextMatch(pattern="negative"), run(exception=DBT_STOPPED)).passed
+    assert not judge_error(TextMatch(pattern="^negative"), run(exception=DBT_STOPPED)).passed
+
+
+def test_a_pattern_can_carry_inline_flags_and_cross_lines() -> None:
+    text = "Runtime Error in unit_test c\r\n  first line\r\n  second line"
+    raw = run(CaseResult("m", "error", text))
+
+    assert judge_error(TextMatch(pattern=r"(?s)FIRST.*second"), raw).passed is False
+    assert judge_error(TextMatch(pattern=r"(?is)FIRST.*second"), raw).passed
+
+
+def test_no_error_fails_whether_it_was_a_text_or_a_pattern() -> None:
+    verdict = judge_error(TextMatch(pattern="boom"), run(CaseResult("m", "pass", "")))
+
+    assert not verdict.passed
+    assert "expected an error matching 'boom', but there was none (pass)" in verdict.detail
+
+
+def test_a_warning_that_a_pattern_finds_passes() -> None:
+    verdict = judge_warning(TextMatch(pattern=r"careful: \d+"), given("careful: 7"))
+
+    assert verdict.passed
+    assert verdict.detail == "the warning matches 'careful: \\d+'"
+
+
+def test_a_warning_that_a_pattern_does_not_find_fails_and_lists_the_warnings() -> None:
+    verdict = judge_warning(TextMatch(pattern=r"^careful"), given("not careful", "another"))
+
+    assert not verdict.passed
+    assert verdict.detail == (
+        "expected a warning matching '^careful', but the warnings were: not careful | another"
+    )
+
+
+def test_no_warning_fails_for_a_pattern_too() -> None:
+    verdict = judge_warning(TextMatch(pattern="x"), given())
+
+    assert verdict.detail == "expected a warning matching 'x', but there was none"

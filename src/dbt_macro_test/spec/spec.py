@@ -345,11 +345,9 @@ def _parse_warning(value: Any, path: Path, where: str) -> ExpectedWarning | None
         return None
     if "error" in expect:
         raise _fail(path, here, "a case that ends in an error cannot also expect a warning")
-    warning = _mapping(expect["warning"], path, f"{here}.warning", required=["message"])
-    message = warning["message"]
-    if not isinstance(message, str) or not message.strip():
-        raise _fail(path, f"{here}.warning.message", "must be the text the warning contains")
-    return ExpectedWarning(message)
+    warning = _mapping(expect["warning"], path, f"{here}.warning", optional=["message", "pattern"])
+    message, pattern = _text_match(warning, path, f"{here}.warning", "warning")
+    return ExpectedWarning(message, pattern)
 
 
 def _parse_query(value: Any, path: Path, where: str) -> str | None:
@@ -438,11 +436,32 @@ def _parse_setup(value: Any, path: Path, where: str) -> tuple[SetupRelation, ...
 def _parse_error(expect: dict[str, Any], path: Path, here: str) -> ExpectedError:
     if "format" in expect:
         raise _fail(path, here, "'format' goes with 'rows', not with 'error'")
-    error = _mapping(expect["error"], path, f"{here}.error", required=["message"])
-    message = error["message"]
-    if not isinstance(message, str) or not message.strip():
-        raise _fail(path, f"{here}.error.message", "must be the text the error contains")
-    return ExpectedError(message)
+    error = _mapping(expect["error"], path, f"{here}.error", optional=["message", "pattern"])
+    message, pattern = _text_match(error, path, f"{here}.error", "error")
+    return ExpectedError(message, pattern)
+
+
+def _text_match(
+    body: dict[str, Any], path: Path, where: str, what: str
+) -> tuple[str | None, str | None]:
+    """The `message` an error or a warning contains, or the `pattern` that `re.search` finds in it:
+    exactly one of them."""
+    if ("message" in body) == ("pattern" in body):
+        raise _fail(path, where, "needs exactly one of 'message' and 'pattern'")
+    if "message" in body:
+        message = body["message"]
+        if not isinstance(message, str) or not message.strip():
+            raise _fail(path, f"{where}.message", f"must be the text the {what} contains")
+        return message, None
+    pattern = body["pattern"]
+    if not isinstance(pattern, str) or not pattern.strip():
+        raise _fail(path, f"{where}.pattern", f"must be a regular expression for the {what}")
+    try:
+        re.compile(pattern)
+    except re.error as e:
+        at = f" at position {e.pos}" if e.pos is not None else ""
+        raise _fail(path, f"{where}.pattern", f"is not a regular expression: {e.msg}{at}") from e
+    return None, pattern
 
 
 def _parse_fixture(expect: dict[str, Any], path: Path, here: str) -> FixtureRef:

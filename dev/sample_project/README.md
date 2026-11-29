@@ -9,7 +9,7 @@ A small dbt project of a shop, with duckdb, and a spec in `macro_test/` for each
 ```bash
 pip install dbt-duckdb dbt-macro-test       # in a checkout: uv run dbt-macro-test, as below
 cd dev/sample_project
-dbt-macro-test run                           # 34 cases: 33 run and pass, 1 is for Postgres
+dbt-macro-test run                           # 36 cases: 35 run and pass, 1 is for Postgres
 dbt-macro-test run --list                    # the cases, as macro::case
 dbt-macro-test run --select "price_*"        # some of them
 ```
@@ -51,7 +51,7 @@ uv run dbt-macro-test run --project-dir dev/sample_project --profiles-dir dev/sa
 | `columns.yml` | `date_parts` | a macro that writes columns of its own (`output: columns`) |
 | `queries.yml` | `all_orders` | a macro that gives a whole select (`output: query`), the relations handed in as subqueries |
 | `text.yml` | `order_code`, `slug` | a macro that returns text that is not SQL (`output: text`) |
-| `errors_and_warnings.yml` | `quantity`, `status` | an error that a macro raises (`expect.error`) and a warning it gives (`expect.warning`), which run in a run of dbt of their own |
+| `errors_and_warnings.yml` | `quantity`, `status` | an error that a macro raises (`expect.error`) and a warning it gives (`expect.warning`), by the text it contains (`message`) or a regular expression (`pattern`), which run in a run of dbt of their own |
 | `overrides.yml` | `greeting`, `price_with_tax` | what a macro reads from its surroundings, set for one case: a var, an environment variable, another macro |
 | `schemas.yml` | `generate_schema_name`, `is_running_in_ci` | a macro that dbt itself calls, overridden in the project: the name of a schema (`output: text`, a node that is `null`), by a var (the base schema, else the schema of the target), a macro that a case gives the value of, and an environment variable. The target cannot be overridden in a case |
 | `formats.yml` + `fixtures/` | `all_orders` | the expected rows as csv, as a select, and in a fixture file |

@@ -108,6 +108,23 @@ def test_expect_can_be_an_error_with_a_message(tmp_path: Path) -> None:
     assert case.expect.isolated is True
 
 
+def test_expect_can_be_an_error_with_a_pattern(tmp_path: Path) -> None:
+    text = case_with("{error: {pattern: 'got -\\d+'}}")
+
+    (case,) = load_spec_file(write(tmp_path, text)).macros[0].cases
+
+    assert case.expect == ExpectedError(pattern="got -\\d+")
+    assert case.expect.isolated is True
+
+
+def test_expect_can_add_a_warning_with_a_pattern(tmp_path: Path) -> None:
+    text = case_with("{rows: [{r: 1}], warning: {pattern: \"status '\\\\w+'\"}}")
+
+    (case,) = load_spec_file(write(tmp_path, text)).macros[0].cases
+
+    assert case.warning == ExpectedWarning(pattern="status '\\w+'")
+
+
 def test_only_a_case_that_expects_an_error_runs_alone(tmp_path: Path) -> None:
     rows = load_spec_file(write(tmp_path, case_with("{rows: []}"))).macros[0].cases[0]
     fixture = load_spec_file(write(tmp_path, case_with("{fixture: numbers}"))).macros[0].cases[0]
@@ -118,7 +135,12 @@ def test_only_a_case_that_expects_an_error_runs_alone(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("expect", "message"),
     [
-        ("{error: {}}", "missing required key 'message'"),
+        ("{error: {}}", "needs exactly one of 'message' and 'pattern'"),
+        ("{error: {message: x, pattern: y}}", "needs exactly one of 'message' and 'pattern'"),
+        ("{error: {pattern: ''}}", "must be a regular expression for the error"),
+        ("{error: {pattern: 1}}", "must be a regular expression for the error"),
+        ("{error: {pattern: '(unclosed'}}", "is not a regular expression: missing ), unterminated"),
+        ("{error: {pattern: 'a**'}}", "is not a regular expression: multiple repeat at position 2"),
         ("{error: {message: ''}}", "must be the text the error contains"),
         ("{error: {message: 1}}", "must be the text the error contains"),
         ("{error: {message: x, extra: 1}}", "unknown key(s): extra"),
@@ -168,7 +190,10 @@ def test_a_case_without_a_warning_runs_with_the_others_unless_it_expects_an_erro
     ("expect", "message"),
     [
         ("{warning: {message: x}}", "needs exactly one of 'rows', 'fixture' and 'error'"),
-        ("{rows: [], warning: {}}", "missing required key 'message'"),
+        ("{rows: [], warning: {}}", "needs exactly one of 'message' and 'pattern'"),
+        ("{rows: [], warning: {message: x, pattern: y}}", "exactly one of 'message' and 'pattern'"),
+        ("{rows: [], warning: {pattern: ''}}", "must be a regular expression for the warning"),
+        ("{rows: [], warning: {pattern: '['}}", "is not a regular expression"),
         ("{rows: [], warning: {message: ''}}", "must be the text the warning contains"),
         ("{rows: [], warning: {message: 1}}", "must be the text the warning contains"),
         ("{rows: [], warning: {message: x, extra: 1}}", "unknown key(s): extra"),

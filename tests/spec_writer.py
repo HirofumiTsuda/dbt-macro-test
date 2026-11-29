@@ -15,6 +15,8 @@ def write_spec(
     fixture: str | None = None,
     error: str | None = None,
     warning: str | None = None,
+    error_pattern: str | None = None,
+    warning_pattern: str | None = None,
     arguments: dict[str, Any] | None = None,
     output: str | None = None,
     overrides: dict[str, Any] | None = None,
@@ -40,8 +42,12 @@ def write_spec(
         expect["rows"] = rows
     if error is not None:
         expect["error"] = {"message": error}
+    if error_pattern is not None:
+        expect["error"] = {"pattern": error_pattern}
     if warning is not None:
         expect["warning"] = {"message": warning}
+    if warning_pattern is not None:
+        expect["warning"] = {"pattern": warning_pattern}
     if query is not None:
         expect["query"] = query
     body["expect"] = expect

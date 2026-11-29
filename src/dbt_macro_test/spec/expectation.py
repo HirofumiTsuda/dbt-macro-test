@@ -1,3 +1,4 @@
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, TypedDict
@@ -59,10 +60,39 @@ class FixtureRef:
 
 
 @dataclass(frozen=True)
-class ExpectedError:
-    """The case ends in an error whose text contains `message`: a raise or a warehouse error."""
+class TextMatch:
+    """What the text of an error or of a warning has to be like: it contains `message`, or
+    `re.search` finds `pattern` in it. A spec has exactly one of the two (the parser sees to it).
+    """
 
-    message: str
+    message: str | None = None
+    pattern: str | None = None
+
+    def found_in(self, text: str) -> bool:
+        if self.pattern is not None:
+            return re.search(self.pattern, text) is not None
+        assert self.message is not None
+        return self.message in text
+
+    @property
+    def verb(self) -> str:
+        """`contains` or `matches`, for a verdict: `the error contains 'x'`."""
+        return "contains" if self.pattern is None else "matches"
+
+    @property
+    def participle(self) -> str:
+        """`containing` or `matching`, for a verdict: `expected an error containing 'x'`."""
+        return "containing" if self.pattern is None else "matching"
+
+    @property
+    def shown(self) -> str:
+        """The text, quoted, or the pattern as it was written (a backslash is not doubled)."""
+        return repr(self.message) if self.pattern is None else f"'{self.pattern}'"
+
+
+@dataclass(frozen=True)
+class ExpectedError(TextMatch):
+    """The case ends in an error whose text matches (a raise or a warehouse error)."""
 
     @property
     def fixture_name(self) -> None:
@@ -79,14 +109,12 @@ class ExpectedError:
 
 
 @dataclass(frozen=True)
-class ExpectedWarning:
-    """A warning whose text contains `message` is given while the case runs.
+class ExpectedWarning(TextMatch):
+    """A warning whose text matches is given while the case runs.
 
     It comes with rows (written out or in a fixture), which must match as well: the case runs,
     gives its warning and returns what it returns.
     """
-
-    message: str
 
 
 Expectation = InlineRows | FixtureRef | ExpectedError
