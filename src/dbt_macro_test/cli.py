@@ -269,9 +269,9 @@ def _report_errors(outcome: RunOutcome, project: Path) -> None:
 def _judge(case: Case, raw: RawRun) -> Verdict:
     """What came of a case that ran alone: it expected an error, or a warning with its rows."""
     if isinstance(case.expect, ExpectedError):
-        return judge_error(case.expect.message, raw)
+        return judge_error(case.expect, raw)
     assert case.warning is not None, "a case runs alone only to give an error or a warning"
-    return judge_warning(case.warning.message, raw)
+    return judge_warning(case.warning, raw)
 
 
 def _run_alone(

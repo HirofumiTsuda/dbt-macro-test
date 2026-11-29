@@ -129,7 +129,8 @@ read as SQL. `output: text` compares the text as it is (blank space at both ends
 ## Errors and warnings
 
 A macro that stops with `raise_compiler_error`, or warns with `exceptions.warn`, is tested for what
-it says. `message` is text that the error or the warning **contains**.
+it says. `message` is text that the error or the warning **contains**; when part of it varies, a
+`pattern` (a regular expression, searched for with `re.search`) takes its place.
 
 ```yaml
   - macro: quantity
@@ -141,6 +142,13 @@ it says. `message` is text that the error or the warning **contains**.
           error:
             message: quantity must not be negative, got -5
 
+      - name: stops_with_an_error_whose_value_varies
+        given:
+          arguments: {value: -7}
+        expect:
+          error:
+            pattern: 'quantity must not be negative, got -\d+'    # single quotes: a backslash stays
+
   - macro: status
     cases:
       - name: gives_the_status_and_warns_that_pending_is_going_away
@@ -151,6 +159,15 @@ it says. `message` is text that the error or the warning **contains**.
             - {result: pending}      # the rows have to match as well
           warning:
             message: "status 'pending' is deprecated"
+
+      - name: warns_with_a_pattern
+        given:
+          arguments: {value: pending}
+        expect:
+          rows:
+            - {result: pending}
+          warning:
+            pattern: "status '\\w+' is deprecated"
 ```
 
 A case of either kind runs in a run of dbt of its own (about a second more each), so that an error

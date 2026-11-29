@@ -949,6 +949,100 @@ def test_an_error_with_other_text_fails_and_shows_the_text_it_had(project: Path)
     assert "x must not be negative, got -5" in result.output
 
 
+def test_an_error_that_a_pattern_finds_passes(project: Path) -> None:
+    spec = write_spec(
+        project / "macro_test",
+        "error_pattern.yml",
+        "positive",
+        "the_value_varies",
+        arguments={"x": -5},
+        error_pattern=r"x must not be negative, got -\d+",
+    )
+
+    result = CliRunner().invoke(main, ["run", str(spec)])
+
+    assert result.exit_code == 0, result.output
+    assert "PASS positive::the_value_varies: the error matches" in result.output
+    assert r"'x must not be negative, got -\d+'" in result.output
+
+
+def test_an_error_that_a_pattern_does_not_find_fails_and_shows_the_text_it_had(
+    project: Path,
+) -> None:
+    spec = write_spec(
+        project / "macro_test",
+        "error_pattern_missed.yml",
+        "positive",
+        "the_pattern_does_not_fit",
+        arguments={"x": -5},
+        error_pattern=r"got \+\d+",
+    )
+
+    result = CliRunner().invoke(main, ["run", str(spec)])
+
+    assert result.exit_code == 1
+    assert "FAIL positive::the_pattern_does_not_fit" in result.output
+    assert "expected an error matching" in result.output
+    assert "but the error was:" in result.output
+    assert "x must not be negative, got -5" in result.output
+
+
+def test_a_pattern_that_is_not_a_regular_expression_is_a_spec_error_and_nothing_runs(
+    project: Path,
+) -> None:
+    spec = write_spec(
+        project / "macro_test",
+        "bad_pattern.yml",
+        "positive",
+        "broken",
+        arguments={"x": -5},
+        error_pattern="(unclosed",
+    )
+
+    result = CliRunner().invoke(main, ["run", str(spec)])
+
+    assert result.exit_code == 2
+    assert "is not a regular expression" in result.output
+    assert "PASS" not in result.output
+
+
+def test_a_warning_that_a_pattern_finds_passes(project: Path) -> None:
+    spec = write_spec(
+        project / "macro_test",
+        "warning_pattern.yml",
+        "careful",
+        "the_value_varies",
+        arguments={"x": 7},
+        rows=[{"result": 7}],
+        warning_pattern=r"careful: \d+",
+    )
+
+    result = CliRunner().invoke(main, ["run", str(spec)])
+
+    assert result.exit_code == 0, result.output
+    assert "PASS careful::the_value_varies: the warning matches" in result.output
+
+
+def test_a_warning_that_a_pattern_does_not_find_fails_and_lists_what_was_given(
+    project: Path,
+) -> None:
+    spec = write_spec(
+        project / "macro_test",
+        "warning_pattern_missed.yml",
+        "careful",
+        "the_pattern_does_not_fit",
+        arguments={"x": 7},
+        rows=[{"result": 7}],
+        warning_pattern=r"^careful: 8$",
+    )
+
+    result = CliRunner().invoke(main, ["run", str(spec)])
+
+    assert result.exit_code == 1
+    assert "expected a warning matching" in result.output
+    assert "but the warnings were: careful: 7" in result.output
+
+
 def test_run_passes_for_a_case_that_gives_the_expected_warning(project: Path) -> None:
     result = CliRunner().invoke(main, ["run", str(project / "macro_test" / "warnings.yml")])
 

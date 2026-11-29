@@ -12,6 +12,11 @@ All notable changes are listed here, newest first. The format follows
 
 ### Added
 
+- `pattern` under `expect.error` and `expect.warning`: a regular expression, searched for with
+  `re.search` in the text of the error or the warning, for the case where part of it varies (a
+  value, a name, a warehouse error that is worded differently on another adapter). Exactly one of
+  `message` and `pattern`; a pattern that does not compile is a spec error (exit code 2, nothing
+  run). The verdict says `matches` for a pattern and `contains` for a message. #115.
 - `temporary: false` on a relation of `setup.relations`: the relation is made with dbt's
   `create_table_as(false, ...)` instead of as a temporary one, for an adapter whose temporary
   relation is not what the case needs (on Spark and Databricks it is a view, which a macro cannot

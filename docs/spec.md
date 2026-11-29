@@ -23,7 +23,7 @@ macros:                       # required: a list
           rows:
             - {result: 2.5}
           warning:            # optional, with rows or fixture: see "Expecting a warning"
-            message: some text
+            message: some text    # or `pattern: <regular expression>`
           query: select 1     # optional: what to compare after the macro has run (see "A macro that writes")
 ```
 
@@ -83,6 +83,27 @@ the macro raised it (`exceptions.raise_compiler_error`) or the warehouse did (a
 failed cast, for instance), and fails, saying what happened, when there was no error
 or the text was different. The message is matched as a plain piece of text.
 
+When part of the text varies (a value, a name, a warehouse error whose wording differs between
+adapters), give a `pattern` instead of the `message`: a regular expression.
+
+```yaml
+        expect:
+          error:
+            pattern: 'x must not be negative, got -\d+'
+```
+
+- Exactly one of `message` and `pattern`; both, or neither, is an error in the spec.
+- The pattern is searched for in the text with Python's `re.search`, in the same text that a
+  `message` is looked for in: the whole text of dbt's error, which can have several lines. It
+  need not match from the start, and no flags are set; the inline ones work: `(?i)`, and `(?s)` to
+  let `.` cross a line.
+- A pattern that is not a regular expression is a spec error, with the position `re` gives: exit
+  code 2, and nothing is run.
+- The verdict says which it was: `the error matches 'x must not be negative, got -\d+'`. On a
+  failure it shows the text it looked in, as for a `message`.
+- In YAML, a backslash in a double-quoted string is an escape (`"\\d"`): write the pattern in
+  single quotes, as above.
+
 A macro that raises while dbt parses the project stops dbt for every case in the
 run, unless it is guarded by `{% if execute %}`. So each case that expects an error
 runs in a dbt run of its own, and the others are not affected; the cost is a dbt run
@@ -109,7 +130,8 @@ returns, since it still returns something:
 The case passes when the rows match and a warning that contains the message was given
 while it ran; it fails, saying why, when the rows do not match, when no warning was
 given, or when the warnings that were given say something else (they are listed). `warning`
-goes with `rows` or a `fixture`, not with `error`.
+goes with `rows` or a `fixture`, not with `error`. A `warning` takes a `pattern` instead of a
+`message` the same way as an `error` does (see above): `pattern: "status '\\w+' is deprecated"`.
 
 dbt reports a warning as an event with no case attached, so a case that expects a warning
 runs in a dbt run of its own, like a case that expects an error, and the warnings it
