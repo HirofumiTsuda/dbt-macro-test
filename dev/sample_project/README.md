@@ -9,17 +9,17 @@ A small dbt project of a shop, with duckdb, and a spec in `macro_test/` for each
 ```bash
 pip install dbt-duckdb dbt-macro-test       # in a checkout: uv run dbt-macro-test, as below
 cd dev/sample_project
-dbt-macro-test run                           # 36 cases: 35 run and pass, 1 is for Postgres
+dbt-macro-test run                           # 37 cases: 35 run and pass, 2 are for other databases
 dbt-macro-test run --list                    # the cases, as macro::case
 dbt-macro-test run --select "price_*"        # some of them
 ```
 
-Nothing has to be set up: the profile is duckdb in memory. One case is for Postgres, so it is skipped
-and the run says so.
+Nothing has to be set up: the profile is duckdb in memory. Two cases are for other databases (Postgres, Snowflake), so they
+are skipped and the run says so.
 
 **On Postgres** (what CI does): start a container, install the adapter, and point `--profiles-dir` at
 `postgres/`, whose connection is in `DMT_PG_*` variables with the defaults of the container below.
-The case for duckdb is skipped then, and every other one runs and passes.
+The case for duckdb and the one for Snowflake are skipped then, and every other one runs and passes.
 
 ```bash
 docker run -d --name dmt-pg -e POSTGRES_USER=dmt -e POSTGRES_PASSWORD=dmt -e POSTGRES_DB=dmt \
@@ -35,7 +35,7 @@ the tool makes the relation in the schema of the profile, and does not make the 
 `.user.yml` next to it, which `.gitignore` leaves out.
 
 **On Spark** (what CI does too, #142): the profile in `spark/` is a session of its own on Delta, with no
-cluster, so Java 17 or 21 is all it needs. The case for duckdb and the one for Postgres are skipped,
+cluster, so Java 17 or 21 is all it needs. The cases for duckdb, for Postgres and for Snowflake are skipped,
 and every other one runs and passes.
 
 ```bash

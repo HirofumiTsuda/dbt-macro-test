@@ -11,8 +11,8 @@ from dbt_macro_test.spec import load_specs
 pytestmark = pytest.mark.e2e
 
 SAMPLE = Path(__file__).parent.parent / "dev" / "sample_project"
-CASES = 36  # change it with the sample: the test fails when a case is added or taken away
-SKIPPED = 1  # on duckdb: the case that is for Postgres only
+CASES = 37  # change it with the sample: the test fails when a case is added or taken away
+SKIPPED = 2  # on duckdb: the cases that are for Postgres only and for Snowflake only
 HELPERS = {"tax_rate"}  # macros that are there to be overridden, with no case of their own
 
 

@@ -127,7 +127,10 @@ macros:
 
   - macro: order_columns                           # a macro that reads through `adapter`
     cases:
+      # The names come back in the case of the adapter, as it says them, so a case for each:
+      # Snowflake upper-cases a name that is not quoted (#148).
       - name: names_the_columns_of_a_relation
+        adapters: [duckdb, postgres, spark]
         output: text                               # the macro returns text, not an expression
         setup:
           relations:
@@ -140,6 +143,21 @@ macros:
         expect:
           rows:
             - {result: "id,status,amount"}
+
+      - name: names_the_columns_of_a_relation_in_upper_case
+        adapters: [snowflake]
+        output: text
+        setup:
+          relations:
+            orders:
+              rows:
+                - {id: 1, status: open, amount: 100}
+        given:
+          arguments:
+            orders: {type: jinja, value: relations.orders}
+        expect:
+          rows:
+            - {result: "ID,STATUS,AMOUNT"}
 
   - macro: merge_orders_sql                        # returns the text of a statement, not a result
     cases:
