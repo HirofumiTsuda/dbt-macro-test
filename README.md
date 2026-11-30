@@ -213,6 +213,7 @@ models, so this is what people do today, and where each puts its tests:
 | [`dbt-unittest`](https://github.com/yu-iskw/dbt-unittest) | assertion macros (`assert_equals`, ...), run with `dbt run-operation`; on one `merge` on duckdb (0.5.0), a failed `assert_list_equals` says only `Lists are not equal.`, with no rows, and the tables the test made stay in the warehouse | your project's `macros/` |
 | A dedicated testing project, as dbt packages do (`dbt-utils` has an [`integration_tests`](https://github.com/dbt-labs/dbt-utils/tree/main/integration_tests) project; see [the dbt blog](https://docs.getdbt.com/blog/unit-testing-dbt-packages)) | seeds, models and tests of its own | a second project, written and kept by hand |
 | [`pytest-dbt-core`](https://github.com/godatadriven/pytest-dbt-core) | a pytest plugin; its docs test a macro through a fixture | Python files |
+| pytest and a Jinja environment of your own, without dbt ([FreeAgent's write-up](https://engineering.freeagent.com/2025/09/30/streamlining-dbt-macro-testing-a-unit-test-approach-with-pytest-and-jinja/), September 2025; a technique in a post, not a package) | the macros are loaded into a Jinja environment in a Python test suite and called like functions; no database and no dbt, so nothing to wait for, and, as the post says, the behaviour may differ from dbt's | Python files |
 | [`dbt-unit-testing`](https://github.com/EqualExperts/dbt-unit-testing) | tests models, not macros; it said in January 2024 that it had no plans to support macros | |
 
 Native support has been asked for in
@@ -227,6 +228,33 @@ writes the wrapper models and the unit tests into a temporary project and has db
 is added to your project or to its manifest (after a run, the files of the project are the same, byte
 for byte, apart from the `.user.yml` that dbt itself writes), and a CI job needs one command and its
 exit codes.
+
+### Who it is for
+
+People who write dbt macros, in a package or in a project, and want to run a macro on their own
+adapter with given inputs and see the rows or the value it gives; most of all a macro that writes
+(`merge`, `insert`, `delete`), which a pytest and Jinja setup cannot run. A macro that is plain
+Jinja, with no database in it, is lighter to test with pytest and Jinja, as in the table above: this tool does
+not run without a database yet ([#11](https://github.com/HirofumiTsuda/dbt-macro-test/issues/11)).
+
+### How do I unit test a dbt macro?
+
+Write a spec under `macro_test/`: the arguments in, the rows or the value out (see the
+[quick start](#quick-start)), and run `dbt-macro-test run`. The tool has dbt run each case on your
+warehouse and shows dbt's diff when one fails.
+
+### Can dbt's own unit tests test a macro?
+
+Not directly: they are for models ([dbt-labs/dbt#10547](https://github.com/dbt-labs/dbt/issues/10547)).
+`overrides` can replace what a macro gives inside a model's test, but that tests the model, not the
+macro. This tool turns each case into one of dbt's unit tests, on a model it generates, so it uses
+dbt's own comparison without adding a model to your project.
+
+### How do I test a macro that runs `merge`, `insert` or `delete`?
+
+Give the tables it works on in `setup.relations`, call the macro, and say which rows the table
+should hold afterwards. A sample of a `merge` is at the top of this page, and
+[what has been run](#what-has-been-run) says on which adapters.
 
 ## How it works
 
