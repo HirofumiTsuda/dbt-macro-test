@@ -67,8 +67,13 @@ jobs:
       - if: needs.changes.outputs.code != 'false'
         run: uv run mypy
 
-      - if: needs.changes.outputs.code != 'false'
+      # Coverage of the tool's own code is measured on the newest Python only (#68), with
+      # no threshold: the report (per file, with the missed lines) goes to the job summary.
+      - if: needs.changes.outputs.code != 'false' && matrix.python-version != '3.14'
         run: uv run pytest
+
+      - if: needs.changes.outputs.code != 'false' && matrix.python-version == '3.14'
+        run: uv run pytest --cov --cov-report=term-missing --cov-report=markdown-append:$GITHUB_STEP_SUMMARY
 
   oldest-dbt:
     # dbt-core 1.8 is the oldest version with native unit tests; the job above runs the

@@ -26,3 +26,6 @@ website/public/images/
 derby.log
 metastore_db/
 spark-warehouse/
+
+.coverage
+.coverage.*
