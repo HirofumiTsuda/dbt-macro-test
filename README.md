@@ -5,8 +5,10 @@
 [![CI](https://github.com/HirofumiTsuda/dbt-macro-test/actions/workflows/ci.yml/badge.svg)](https://github.com/HirofumiTsuda/dbt-macro-test/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/dbt-macro-test.svg)](https://pypi.org/project/dbt-macro-test/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/HirofumiTsuda/dbt-macro-test/blob/main/LICENSE)
-![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)
+[![Python](https://img.shields.io/pypi/pyversions/dbt-macro-test.svg)](https://pypi.org/project/dbt-macro-test/)
 ![dbt-core 1.8+](https://img.shields.io/badge/dbt--core-1.8%2B-orange.svg)
+![Tried on duckdb, Postgres, Spark](https://img.shields.io/badge/tried%20on-duckdb%20%7C%20Postgres%20%7C%20Spark-informational.svg)
+[![Documentation](https://img.shields.io/badge/docs-GitHub%20Pages-blue.svg)](https://hirofumitsuda.github.io/dbt-macro-test/)
 
 Write a test as a few lines of YAML: the arguments in, the rows out. The tool turns each case into
 one of dbt's own unit tests and has dbt run it on your warehouse, so the comparison, and the diff when
