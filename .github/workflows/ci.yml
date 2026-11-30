@@ -201,6 +201,31 @@ jobs:
           left=$(ls "$DMT_SPARK_WAREHOUSE" 2>/dev/null | grep '^_dmt_' || true)
           if [ -n "$left" ]; then echo "left in the warehouse:"; echo "$left"; exit 1; fi
 
+  snowflake:
+    # The sample project on fakesnow (#155), an emulation of Snowflake on duckdb in the process: the
+    # tool runs through dbt-snowflake, and nothing reaches Snowflake. It is not a required check of
+    # main until the time and the stability have been seen.
+    name: snowflake (fakesnow)
+    needs: changes
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      UV_PYTHON: "3.13"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - if: needs.changes.outputs.code != 'false'
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+
+      - if: needs.changes.outputs.code != 'false'
+        run: uv sync --locked --group snowflake
+
+      - if: needs.changes.outputs.code != 'false'
+        run: >-
+          uv run python dev/sample_project/snowflake/run_on_fakesnow.py run
+          --project-dir dev/sample_project --profiles-dir dev/sample_project/snowflake
+
   docs:
     # The documentation site must build, with a broken link or a missing heading as an error. It
     # runs on every pull request, since that is what it checks (#97).

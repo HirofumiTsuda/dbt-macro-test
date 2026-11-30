@@ -337,22 +337,28 @@ jobs:
 Only what is in this table has been run; the rest is not known to work. **CI** is the sample project
 and the project of the tests, on every pull request; **by hand** is run once, and is not in CI.
 
-| | duckdb | Postgres 17 | Spark (Delta) |
-|---|---|---|---|
-| A value, columns, a `select`, text | CI | CI | CI |
-| An error, a warning | CI | CI | CI |
-| `overrides` of macros, `vars` and environment variables | CI | CI | CI |
-| `merge` | CI | CI | CI |
-| `insert` | CI | CI | CI |
-| `delete` | CI | CI | CI |
-| `update` | by hand | | |
-| DDL (`create`, `alter`, `drop`) | by hand | | |
-| The text of a statement (`run: execute`) | CI | CI | CI |
+| | duckdb | Postgres 17 | Spark (Delta) | Snowflake ([fakesnow](https://github.com/tekumara/fakesnow)) |
+|---|---|---|---|---|
+| A value, columns, a `select`, text | CI | CI | CI | CI |
+| An error, a warning | CI | CI | CI | CI |
+| `overrides` of macros, `vars` and environment variables | CI | CI | CI | CI |
+| `merge` | CI | CI | CI | CI |
+| `insert` | CI | CI | CI | CI |
+| `delete` | CI | CI | CI | CI |
+| `update` | by hand | | |  |
+| DDL (`create`, `alter`, `drop`) | by hand | | |  |
+| The text of a statement (`run: execute`) | CI | CI | CI | CI |
 
 Spark runs in a session of its own, on Delta (a `merge` needs a table that takes it), and its
 profile has to say so; see [the spec](https://github.com/HirofumiTsuda/dbt-macro-test/blob/main/docs/spec.md#a-relation-that-is-not-temporary).
 A table that a macro makes under a name of its own is not dropped by the tool
 ([#134](https://github.com/HirofumiTsuda/dbt-macro-test/issues/134)).
+
+The last column is [fakesnow](https://github.com/tekumara/fakesnow), which emulates Snowflake on
+duckdb in the process, with `dbt-snowflake` in front of it (#155). It is an emulation: it shows that
+the tool and the sample run through `dbt-snowflake`, not that anything works on Snowflake itself,
+which has not been tried. The sample's case for Snowflake (the columns of a relation come back in
+upper case) runs on it.
 
 ## What is not supported
 
@@ -368,7 +374,8 @@ Each of these has an issue.
   which macros were called ([#16](https://github.com/HirofumiTsuda/dbt-macro-test/issues/16)).
 - dbt Fusion ([#23](https://github.com/HirofumiTsuda/dbt-macro-test/issues/23)); the tool runs
   dbt-core in-process.
-- Adapters other than duckdb, Postgres and Spark: the tool leaves the work to dbt, so others may
+- Adapters other than duckdb, Postgres and Spark, and Snowflake itself (only its emulation,
+  fakesnow, has been run): the tool leaves the work to dbt, so others may
   well work, but none has been run ([#14](https://github.com/HirofumiTsuda/dbt-macro-test/issues/14)).
 
 The tool runs dbt through `dbtRunner`, dbt's programmatic entry point. It also uses three
