@@ -3,11 +3,12 @@
 # and nothing is sent anywhere. It shows that the tool and the sample run through dbt-snowflake
 # against an emulation of Snowflake; it does not show that anything works on Snowflake itself.
 #
-# fakesnow has to be switched on in the process that runs dbt: `run_on_fakesnow.py` in this
-# directory does that and then runs the tool. From the root of a checkout:
+# fakesnow patches the Snowflake connector of the process that runs dbt, and the tool runs dbt in
+# its own process, so `fakesnow -m` is all it takes (it makes the database and the schema of the
+# profile when the connection is opened). From the root of a checkout:
 #
 #   uv sync --group snowflake
-#   uv run python dev/sample_project/snowflake/run_on_fakesnow.py run \
+#   uv run fakesnow -m dbt_macro_test run \
 #     --project-dir dev/sample_project --profiles-dir dev/sample_project/snowflake
 shop:
   target: snowflake

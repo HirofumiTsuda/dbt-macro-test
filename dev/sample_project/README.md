@@ -49,7 +49,7 @@ duckdb, for Postgres and for Spark are skipped. It is an emulation, not Snowflak
 
 ```bash
 uv sync --group snowflake    # in a checkout: dbt-snowflake and fakesnow
-uv run python dev/sample_project/snowflake/run_on_fakesnow.py run \
+uv run fakesnow -m dbt_macro_test run \
   --project-dir dev/sample_project --profiles-dir dev/sample_project/snowflake
 ```
 
