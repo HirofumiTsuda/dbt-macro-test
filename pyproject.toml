@@ -88,3 +88,6 @@ source = ["dbt_macro_test"]
 [tool.coverage.report]
 show_missing = true
 skip_covered = false
+# A floor, well under the 99% of the first measurement (#68): a few new lines do not trip it,
+# a feature added without tests does. It applies where coverage is measured (the newest Python).
+fail_under = 95
