@@ -1,0 +1,25 @@
+# The sample on fakesnow (#155), for `--profiles-dir`: https://github.com/tekumara/fakesnow
+# emulates Snowflake in the process, on duckdb, so the account and the password below are dummies
+# and nothing is sent anywhere. It shows that the tool and the sample run through dbt-snowflake
+# against an emulation of Snowflake; it does not show that anything works on Snowflake itself.
+#
+# fakesnow patches the Snowflake connector of the process that runs dbt, and the tool runs dbt in
+# its own process, so `fakesnow -m` is all it takes (it makes the database and the schema of the
+# profile when the connection is opened). From the root of a checkout:
+#
+#   uv sync --group snowflake
+#   uv run fakesnow -m dbt_macro_test run \
+#     --project-dir dev/sample_project --profiles-dir dev/sample_project/snowflake
+shop:
+  target: snowflake
+  outputs:
+    snowflake:
+      type: snowflake
+      account: fake
+      user: fake
+      password: fake
+      role: fake
+      database: fakedb
+      warehouse: fake
+      schema: dmt
+      threads: 1

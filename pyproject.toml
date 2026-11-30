@@ -59,6 +59,10 @@ spark = [
     "dbt-spark[session]>=1.11.0",
     "delta-spark>=4.4.1",
 ]
+snowflake = [
+    "dbt-snowflake>=1.11.0",
+    "fakesnow>=0.13.2",
+]
 security = [
     "pip-audit>=2.10.1",
 ]

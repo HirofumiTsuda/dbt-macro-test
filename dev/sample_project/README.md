@@ -43,6 +43,16 @@ uv sync --group spark        # in a checkout: dbt-spark[session] and delta-spark
 uv run dbt-macro-test run --project-dir dev/sample_project --profiles-dir dev/sample_project/spark
 ```
 
+**On fakesnow** (what CI does too, #155): [fakesnow](https://github.com/tekumara/fakesnow) emulates Snowflake on duckdb in the process, so there
+is no account, and `dbt-snowflake` is what the tool runs through. The case for Snowflake runs; the ones for
+duckdb, for Postgres and for Spark are skipped. It is an emulation, not Snowflake itself.
+
+```bash
+uv sync --group snowflake    # in a checkout: dbt-snowflake and fakesnow
+uv run fakesnow -m dbt_macro_test run \
+  --project-dir dev/sample_project --profiles-dir dev/sample_project/snowflake
+```
+
 ## What each file shows
 
 | Spec | Macro | It shows |
