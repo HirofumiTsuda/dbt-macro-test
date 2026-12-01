@@ -10,6 +10,17 @@ All notable changes are listed here, newest first. The format follows
      what it is for. It is the head of the GitHub release, which the release workflow makes from
      this entry (.github/scripts/release_notes.py), and a release without it does not get built. -->
 
+## [0.4.1] - 2026-12-01
+
+Easier to find on PyPI: a summary that says the tool is for macros that merge, insert or delete, more of
+the words that people search for as keywords, and the classifier for unit tests. The code and the spec
+are those of 0.4.0.
+
+### Changed
+
+- The summary, the keywords and the classifiers of the package on PyPI, which only a new version can
+  change. Nothing in the code or in the spec changes. #162.
+
 ## [0.4.0] - 2026-12-01
 
 Test a macro that writes on Spark, and match an error with a regular expression. A relation of a
