@@ -10,6 +10,14 @@ All notable changes are listed here, newest first. The format follows
      what it is for. It is the head of the GitHub release, which the release workflow makes from
      this entry (.github/scripts/release_notes.py), and a release without it does not get built. -->
 
+## [0.4.0] - 2026-12-01
+
+Test a macro that writes on Spark, and match an error with a regular expression. A relation of a
+case can be made as a table that is not temporary (`temporary: false`), which Spark needs for a
+`merge`, and it is dropped afterwards with the adapter's own `drop_relation`; the sample project and
+the project of the tests run on Spark with Delta in CI, next to duckdb and Postgres. `expect.error`
+and `expect.warning` take a `pattern`, a regular expression, for a message of which part varies.
+
 ### Added
 
 - `pattern` under `expect.error` and `expect.warning`: a regular expression, searched for with
@@ -21,7 +29,7 @@ All notable changes are listed here, newest first. The format follows
   `create_table_as(false, ...)` instead of as a temporary one, for an adapter whose temporary
   relation is not what the case needs (on Spark and Databricks it is a view, which a macro cannot
   write to). The kind of table is the adapter's to say; the database and the schema of the target
-  have to exist. Tried on duckdb and Postgres, and by hand on Spark (an `INSERT` and a `MERGE`, on Delta). #127.
+  have to exist. Run in CI on duckdb and Postgres, and on Spark with Delta (an `INSERT` and a `MERGE`). #127, #132.
 
 ### Fixed
 
