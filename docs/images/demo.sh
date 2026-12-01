@@ -7,12 +7,13 @@ say() { printf '$ '; for ((i = 0; i < ${#1}; i++)); do printf '%s' "${1:i:1}"; s
 say "dbt-macro-test run --list"
 dbt-macro-test run --list
 sleep 2.5
+clear
 say "dbt-macro-test run 2>&1 | tail -n 4"
 dbt-macro-test run 2>&1 | tail -n 4
 sleep 2.5
 clear
-say "sed -i '27s/shipped/open/' macro_test/relations.yml"
-sed -i '27s/shipped/open/' macro_test/relations.yml
+say "sed -i '33s/shipped/open/' macro_test/relations.yml"
+sed -i '33s/shipped/open/' macro_test/relations.yml
 sleep 0.6
 say "dbt-macro-test run --select upsert_orders 2>&1 | tail -n 18 | grep -v 'compiled code'"
 dbt-macro-test run --select upsert_orders 2>&1 | tail -n 18 | grep -v 'compiled code'

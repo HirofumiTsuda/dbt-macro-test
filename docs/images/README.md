@@ -2,10 +2,10 @@
 
 `demo.gif` is the animation at the top of the README. It is a recording of a real session, not a
 drawing: `demo.sh` types each command on the screen and then runs it for real, in a copy of
-[`dev/sample_project`](../../dev/sample_project) (29 cases, 28 of which run on duckdb). It lists the
-cases (`run --list`), runs all of them and shows the end of the output (`28 passed, 1 skipped`), then
+[`dev/sample_project`](../../dev/sample_project) (37 cases, 35 of which run on duckdb). It lists the
+cases (`run --list`), runs all of them and shows the end of the output (`35 passed, 2 skipped`), then
 changes one expected row of a `merge` with `sed` and runs that case, which fails with dbt's diff of the
-rows (`run --select upsert_orders`). The long names of the cases would wrap in a terminal this wide,
+rows (`run --select upsert_orders`). The list of the 37 cases fills the screen, so `demo.sh` clears it before the next command. The long names of the cases would wrap in a terminal this wide,
 so the whole run is not shown line by line: the first run shows its last lines, and the second
 leaves out the line that names the compiled file.
 
@@ -28,7 +28,7 @@ To make it again, the steps are in the skill `.claude/skills/record-demo/SKILL.m
 in the frames). By hand, with a copy of the sample project in `shop/` next to `demo.sh` and `dbt-macro-test` on the `PATH`:
 
 ```bash
-uvx asciinema rec --overwrite -q --cols 122 --rows 38 -c "bash demo.sh" demo.cast
+uvx asciinema rec --overwrite -q --cols 122 --rows 40 -c "bash demo.sh" demo.cast
 agg --theme github-dark --font-family "DejaVu Sans Mono" --font-size 14 \
     --idle-time-limit 2 --last-frame-duration 4 demo.cast demo.gif
 ```
