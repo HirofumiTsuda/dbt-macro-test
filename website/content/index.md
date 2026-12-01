@@ -4,7 +4,7 @@ Call a macro with the arguments you choose, say what it should return, and run i
 or in CI. A test is a few lines of YAML; the tool turns each case into one of dbt's own unit tests,
 so the result, and the diff when it fails, are dbt's.
 
-![dbt-macro-test run on the sample project: the 26 cases are listed and pass; after one expected value is changed, that case fails and dbt's diff is shown](__BASE__/images/demo.gif)
+![dbt-macro-test run on the sample project: the cases are listed and 35 pass; after one expected value is changed, that case fails and dbt's diff is shown](__BASE__/images/demo.gif)
 
 ## Quick start
 
