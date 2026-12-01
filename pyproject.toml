@@ -1,8 +1,11 @@
 [project]
 name = "dbt-macro-test"
-version = "0.4.0"
-description = "Unit tests for dbt macros, built on dbt's native unit tests"
-keywords = ["dbt", "macro", "jinja", "sql", "testing", "unit-test"]
+version = "0.4.1"
+description = "Unit tests for dbt macros, including macros that merge, insert or delete: YAML specs run by dbt's own unit tests"
+keywords = [
+    "dbt", "dbt-core", "dbt-macros", "macro", "jinja", "sql", "testing", "unit-test",
+    "unit-testing", "yaml", "data-engineering", "analytics-engineering",
+]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console",
@@ -15,6 +18,7 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
     "Topic :: Software Development :: Quality Assurance",
     "Topic :: Software Development :: Testing",
+    "Topic :: Software Development :: Testing :: Unit",
     "Typing :: Typed",
 ]
 readme = "README.md"
