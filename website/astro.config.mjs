@@ -5,13 +5,23 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import starlightLinksValidator from 'starlight-links-validator';
 
+const site = process.env.SITE_URL ?? 'https://hirofumitsuda.github.io';
+const base = process.env.BASE_PATH ?? '/dbt-macro-test';
+// the image that a link to the site shows (docs/images/social-preview.png, copied by prepare.py)
+const previewImage = `${site}${base}/images/social-preview.png`;
+
 export default defineConfig({
-  site: process.env.SITE_URL ?? 'https://hirofumitsuda.github.io',
-  base: process.env.BASE_PATH ?? '/dbt-macro-test',
+  site,
+  base,
   integrations: [
     starlight({
       title: 'dbt-macro-test',
-      description: 'Test your dbt macros.',
+      description:
+        "Unit tests for dbt macros, including macros that merge, insert or delete, written as YAML and run by dbt's own unit tests.",
+      head: [
+        { tag: 'meta', attrs: { property: 'og:image', content: previewImage } },
+        { tag: 'meta', attrs: { name: 'twitter:image', content: previewImage } },
+      ],
       customCss: ['./src/styles/theme.css'],
       components: { ThemeProvider: './src/components/ThemeProvider.astro' },
       expressiveCode: { themes: ['github-dark', 'github-light'] },

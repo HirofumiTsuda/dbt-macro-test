@@ -38,7 +38,23 @@ PAGES = {
     DOCS / "releasing.md": "releasing",
     DOCS / "history" / "design-log.md": "history/design-log",
 }
-IMAGES = [DOCS / "images" / "demo.gif", DOCS / "images" / "overview.png"]
+IMAGES = [
+    DOCS / "images" / "demo.gif",
+    DOCS / "images" / "overview.png",
+    DOCS / "images" / "social-preview.png",  # the image of a link to the site (og:image)
+]
+
+# The description of each page (the meta description that a search result and a link preview show), by
+# route. A page without one gets the description of the site (astro.config.mjs).
+DESCRIPTIONS = {
+    "": "Unit tests for dbt macros, including macros that merge, insert or delete. Write a YAML spec per macro; dbt runs each case as one of its own unit tests.",
+    "guide": "How to write a dbt-macro-test spec for the macro you have: a value, columns, errors and warnings, overrides, a macro that writes, a case for one database.",
+    "spec": "The reference of the dbt-macro-test spec: expected rows, errors and warnings, what a macro returns, a macro that writes, ref and source, adapters, overrides.",
+    "design": "How dbt-macro-test works: a run generates a temporary dbt project with wrapper models and unit tests, and has dbt run them. The decisions and the limits.",
+    "changelog": "What changed in each version of dbt-macro-test.",
+    "releasing": "How a version of dbt-macro-test is released to PyPI, and what the release workflow checks.",
+    "history/design-log": "The design log of dbt-macro-test: the gap in dbt, the prior art, and how the design was reached.",
+}
 
 INCLUDE = re.compile(r"<!-- include: (\S+)(?: (\S+))? -->")
 LINK = re.compile(r"(?<!!)(\[[^\]]*\])\(([^)\s]+)\)")
@@ -97,7 +113,8 @@ def build(source: Path, route: str) -> str:
     where = DOCS / source.name if source.parent == HERE / "content" else source
     body = LINK.sub(lambda m: f"{m.group(1)}({rewrite(m.group(2), where, route)})", body)
     escaped = title.replace('"', '\\"')
-    return f'---\ntitle: "{escaped}"\n---\n\n{body.rstrip()}\n'
+    description = DESCRIPTIONS[route].replace('"', '\\"')
+    return f'---\ntitle: "{escaped}"\ndescription: "{description}"\n---\n\n{body.rstrip()}\n'
 
 
 def main() -> None:
