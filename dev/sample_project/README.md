@@ -12,6 +12,7 @@ cd dev/sample_project
 dbt-macro-test run                           # 37 cases: 35 run and pass, 2 are for other databases
 dbt-macro-test run --list                    # the cases, as macro::case
 dbt-macro-test run --select "price_*"        # some of them
+dbt-macro-test run --select tag:dml           # the cases that write with DML, by their tag
 ```
 
 Nothing has to be set up: the profile is duckdb in memory. Two cases are for other databases (Postgres, Snowflake), so they
@@ -65,7 +66,7 @@ uv run fakesnow -m dbt_macro_test run \
 | `overrides.yml` | `greeting`, `price_with_tax` | what a macro reads from its surroundings, set for one case: a var, an environment variable, another macro |
 | `schemas.yml` | `generate_schema_name`, `is_running_in_ci` | a macro that dbt itself calls, overridden in the project: the name of a schema (`output: text`, a node that is `null`), by a var (the base schema, else the schema of the target), a macro that a case gives the value of, and an environment variable. The target cannot be overridden in a case |
 | `formats.yml` + `fixtures/` | `all_orders` | the expected rows as csv, as a select, and in a fixture file |
-| `relations.yml` | `upsert_orders`, `record_update`, `remove_cancelled`, `archive_cancelled`, `order_total`, `order_columns`, `merge_orders_sql` | a macro that **writes** to a relation (a merge, a delete, an insert in a `statement` block, a statement the macro only returns, `run: execute`) or reads one (the value of a query, the columns through `adapter`): the tool makes the relations of the case, from rows or a select, as temporary ones, and drops them afterwards; what is compared is the rows a query returns. **These run SQL in the warehouse of the target**: see the warning in the spec reference |
+| `relations.yml` | `upsert_orders`, `record_update`, `remove_cancelled`, `archive_cancelled`, `order_total`, `order_columns`, `merge_orders_sql` | a macro that **writes** to a relation (a merge, a delete, an insert in a `statement` block, a statement the macro only returns, `run: execute`) or reads one (the value of a query, the columns through `adapter`): the tool makes the relations of the case, from rows or a select, as temporary ones, and drops them afterwards; what is compared is the rows a query returns. **These run SQL in the warehouse of the target**: see the warning in the spec reference The five cases that write with DML carry `tags: [dml]`, to pick them with `--select tag:dml`; every case with a `setup` or an `expect.query` also has the tag `own-sql`, which the tool gives (`--exclude tag:own-sql` leaves them out). |
 | `inputs.yml` | `orders_with_status`, `paid_total` | a macro that calls `ref()` or `source()` itself: the rows it is to see are given under `given.inputs` (as `rows` or a `select`); the tool makes a stand-in for the node and reads no real data |
 
 The macros are in `macros/`, each with a line on what it is for. `tax_rate` is the one that has no

@@ -6,6 +6,7 @@ from dbt_macro_test.project import (
     ProfilesChoice,
     ProjectNotFoundError,
     find_project_root,
+    profile_target,
     resolve_profiles_dir,
     resolve_project_root,
     target_adapter,
@@ -138,3 +139,17 @@ def test_the_adapter_is_not_told_without_a_file_or_with_jinja_in_it(tmp_path: Pa
     assert target_adapter(tmp_path, {}, "shop", None) is None
     write_profiles(tmp_path, "shop: [this, is, not, a, mapping")
     assert target_adapter(tmp_path, {}, "shop", None) is None
+
+
+def test_the_target_comes_with_its_name_and_adapter(tmp_path: Path) -> None:
+    write_profiles(tmp_path, PROFILES)
+
+    assert profile_target(tmp_path, {}, "shop", None) == ("dev", "duckdb")  # the profile's own
+    assert profile_target(tmp_path, {}, "shop", "ci") == ("ci", "postgres")  # the one asked for
+
+
+def test_the_target_is_not_told_where_the_adapter_is_not(tmp_path: Path) -> None:
+    assert profile_target(tmp_path, {}, "shop", None) is None  # no profiles.yml
+    write_profiles(tmp_path, PROFILES)
+    assert profile_target(tmp_path, {}, "other", None) is None
+    assert profile_target(tmp_path, {}, "shop", "no_such_target") is None

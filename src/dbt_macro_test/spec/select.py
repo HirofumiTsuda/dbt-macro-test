@@ -2,36 +2,58 @@ from collections.abc import Collection
 from dataclasses import replace
 from fnmatch import fnmatchcase
 
-from dbt_macro_test.spec.spec import SpecFile
+from dbt_macro_test.spec.spec import Case, SpecFile
+
+TAG_PREFIX = "tag:"
 
 
 def case_id(macro: str, case: str) -> str:
     return f"{macro}::{case}"
 
 
-def _matches(patterns: Collection[str], macro: str, case: str) -> bool:
-    """A pattern with `::` is compared with `macro::case`, any other with the macro name."""
+def _matches(patterns: Collection[str], macro: str, case: Case) -> bool:
+    """`tag:NAME` is compared with the tags of the case (the tool's `own-sql` among them), a pattern
+    with `::` with `macro::case`, any other with the macro name."""
     for pattern in patterns:
-        target = case_id(macro, case) if "::" in pattern else macro
+        if pattern.startswith(TAG_PREFIX):
+            wanted = pattern.removeprefix(TAG_PREFIX)
+            if any(fnmatchcase(tag, wanted) for tag in case.all_tags):
+                return True
+            continue
+        target = case_id(macro, case.name) if "::" in pattern else macro
         if fnmatchcase(target, pattern):
             return True
     return False
 
 
-def select_cases(spec_files: list[SpecFile], patterns: Collection[str]) -> list[SpecFile]:
-    """The specs reduced to the cases that match any pattern; all of them with no pattern."""
-    if not patterns:
+def select_cases(
+    spec_files: list[SpecFile], patterns: Collection[str], exclude: Collection[str] = ()
+) -> list[SpecFile]:
+    """The specs reduced to the cases that match any pattern (all of them with no pattern), less
+    those that match any pattern of `exclude`."""
+    if not patterns and not exclude:
         return spec_files
     selected = []
     for spec_file in spec_files:
         macros = []
         for macro_spec in spec_file.macros:
-            cases = [c for c in macro_spec.cases if _matches(patterns, macro_spec.macro, c.name)]
+            cases = [
+                c
+                for c in macro_spec.cases
+                if (not patterns or _matches(patterns, macro_spec.macro, c))
+                and not (exclude and _matches(exclude, macro_spec.macro, c))
+            ]
             if cases:
                 macros.append(replace(macro_spec, cases=cases))
         if macros:
             selected.append(replace(spec_file, macros=macros))
     return selected
+
+
+def own_sql_count(spec_files: list[SpecFile]) -> tuple[int, int]:
+    """How many of the cases bring SQL of their own, and how many cases there are."""
+    cases = [c for f in spec_files for m in f.macros for c in m.cases]
+    return sum(1 for c in cases if c.runs_own_sql), len(cases)
 
 
 def for_adapter(

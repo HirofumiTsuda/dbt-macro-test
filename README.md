@@ -279,6 +279,8 @@ dbt-macro-test run --target ci                  # a target of the profile
 dbt-macro-test run --project-dir ../shop        # from anywhere
 dbt-macro-test run --select safe_divide         # every case of one macro
 dbt-macro-test run --select "safe_*::by_zero"   # macro::case; * and ? stand for any characters
+dbt-macro-test run --select tag:dml             # the cases that carry a tag
+dbt-macro-test run --exclude tag:own-sql        # all but the cases that bring SQL of their own
 dbt-macro-test run --list --select greeting     # show what would run, run nothing
 ```
 
@@ -288,14 +290,15 @@ dbt-macro-test run --list --select greeting     # show what would run, run nothi
 | `--project-dir` | The dbt project. Default: the nearest directory at or above `PATH` (or the working directory) with a `dbt_project.yml`. |
 | `--profiles-dir` | Where `profiles.yml` is. Default: `$DBT_PROFILES_DIR`, then the project's own `profiles.yml`, then `~/.dbt` (the order dbt uses). |
 | `--target` | The target of the profile. |
-| `--select` | Run only the cases that match; can be given more than once, the patterns are ORed. |
+| `--select` | Run only the cases that match: a macro name, `macro::case`, or `tag:NAME`; can be given more than once, the patterns are ORed. |
+| `--exclude` | Leave out the cases that match, by the same patterns; what `--select` picked, or all the cases, less those. |
 | `--list` | Print the cases that would run, as `macro::case`, and stop. |
 | `--keep-generated` | Keep the generated dbt project (a temporary directory) and print where it is. |
 | `--verbose` | Say what is carried over from the project, and which `profiles.yml` was used. |
 
 The exit code is **0** when every case passed, **1** when a case failed or errored, and **2** when
 the tests could not be run at all: an invalid spec, a wrong argument, no dbt project, dbt itself
-failing, or nothing matching `--select`. The last line says what happened, such as
+failing, or nothing left after `--select` and `--exclude`. The last line says what happened, such as
 `1 failed, 8 passed`.
 
 ## What is carried over from the project
@@ -347,6 +350,7 @@ jobs:
   does not work for them. Two ways round it: run the macro tests only for branches of the
   repository (`on: push`, or `if: github.event.pull_request.head.repo.full_name ==
   github.repository` on the job), or use a local adapter for CI, as follows.
+- **Cases that bring SQL of their own** (a `setup`, an `expect.query`) run against the warehouse more than a unit test does, and a macro that writes really writes. The tool tags them `own-sql`, so that a job on a real warehouse can leave them out, `--exclude tag:own-sql`, and a job on a local target can run them, `--select tag:own-sql` ([the spec reference](https://github.com/HirofumiTsuda/dbt-macro-test/blob/main/docs/spec.md#tags-and-picking-the-cases)).
 - **A local adapter, such as duckdb, as the CI target** needs no credentials and no warehouse
   (add a `ci` target of type `duckdb` to `profiles.yml`, and `--target ci`). The price: dbt picks
   the implementation of a macro by the type of the adapter (`adapter.dispatch`), so a run on duckdb

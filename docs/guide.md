@@ -422,6 +422,8 @@ dbt-macro-test run                              # everything under macro_test/
 dbt-macro-test run macro_test/safe_divide.yml   # one file
 dbt-macro-test run --select safe_divide         # every case of one macro
 dbt-macro-test run --select "safe_*::by_zero"   # macro::case; * and ? stand for any characters
+dbt-macro-test run --select tag:dml             # the cases with a tag (see the spec reference)
+dbt-macro-test run --exclude tag:own-sql        # all but the cases that bring SQL of their own
 dbt-macro-test run --list                       # show what would run, run nothing
 dbt-macro-test run --target ci                  # a target of your profile
 ```

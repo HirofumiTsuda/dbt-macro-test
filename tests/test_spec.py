@@ -640,3 +640,38 @@ def test_invalid_adapters_are_reported(tmp_path: Path, adapters: str, message: s
         load_spec_file(write(tmp_path, adapters_case(adapters)))
 
     assert message in str(error.value)
+
+
+def tags_case(tags: str) -> str:
+    return (
+        "macros:\n  - macro: m\n    cases:\n      - name: a\n"
+        f"        tags: {tags}\n        expect: {{rows: [{{r: 1}}]}}\n"
+    )
+
+
+def test_a_case_has_the_tags_it_names_in_the_order_it_names_them(tmp_path: Path) -> None:
+    (plain,) = load_spec_file(write(tmp_path, case_with("{rows: [{r: 1}]}"))).macros[0].cases
+    (tagged,) = load_spec_file(write(tmp_path, tags_case("[nightly, Slow_1, a-b]"))).macros[0].cases
+
+    assert plain.tags == ()
+    assert tagged.tags == ("nightly", "Slow_1", "a-b")  # as written: a tag is case-sensitive
+
+
+@pytest.mark.parametrize(
+    ("tags", "message"),
+    [
+        ("[]", "must name at least one tag"),
+        ("slow", "must be a list"),
+        ("[1]", "is not a tag name"),
+        ('["has space"]', "is not a tag name"),
+        ('["a:b"]', "is not a tag name"),
+        ('[""]', "is not a tag name"),
+        ("[slow, slow]", "'slow' is repeated"),
+    ],
+)
+def test_invalid_tags_are_reported_with_the_place(tmp_path: Path, tags: str, message: str) -> None:
+    with pytest.raises(SpecError) as error:
+        load_spec_file(write(tmp_path, tags_case(tags)))
+
+    assert message in str(error.value)
+    assert "tags" in str(error.value)

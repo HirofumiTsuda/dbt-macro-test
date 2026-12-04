@@ -31,11 +31,13 @@ from dbt_macro_test.project import (
     generate_project,
     installed_packages_dir,
     macro_directories,
+    profile_target,
     resolve_profiles_dir,
     resolve_project_root,
     target_adapter,
 )
 from dbt_macro_test.spec import (
+    OWN_SQL_TAG,
     Case,
     ExpectedError,
     SpecError,
@@ -44,6 +46,7 @@ from dbt_macro_test.spec import (
     case_ids,
     for_adapter,
     load_specs,
+    own_sql_count,
     select_cases,
     split_isolated,
 )
@@ -97,8 +100,18 @@ def main() -> None:
     "selectors",
     multiple=True,
     help=(
-        "Run only the cases that match: a macro name, or macro::case. * and ? stand for any "
+        "Run only the cases that match: a macro name, macro::case, or tag:NAME (a tag the case "
+        "has; the cases that bring SQL of their own have own-sql). * and ? stand for any "
         "characters, and the option can be given more than once."
+    ),
+)
+@click.option(
+    "--exclude",
+    "excludes",
+    multiple=True,
+    help=(
+        "Leave out the cases that match, by the same patterns as --select; what --select picked, "
+        "or all the cases, less those. Can be given more than once."
     ),
 )
 @click.option(
@@ -119,6 +132,7 @@ def run(
     profiles_dir: Path | None,
     target: str | None,
     selectors: tuple[str, ...],
+    excludes: tuple[str, ...],
     list_only: bool,
     keep_generated: bool,
     verbose: bool,
@@ -130,7 +144,7 @@ def run(
     project, dbt itself failing, or nothing matching --select).
     """
     root, path = _locate(project_dir, path)
-    spec_files = _load_and_select(path, selectors)
+    spec_files = _load_and_select(path, selectors, excludes)
     if list_only:
         for identifier in case_ids(spec_files):
             click.echo(identifier)
@@ -143,6 +157,7 @@ def run(
     spec_files, skipped, adapter = _leave_out_other_adapters(
         spec_files, raw_config, profiles, target
     )
+    _say_which_cases_bring_sql(spec_files, raw_config, profiles, target)
     packages_dir = installed_packages_dir(raw_config, root)
     test_dir = path if path.is_dir() else path.parent
     install = (root / "packages.yml").is_file() and packages_dir is None
@@ -186,22 +201,51 @@ def _locate(project_dir: Path | None, path: Path | None) -> tuple[Path, Path]:
     return root, path
 
 
-def _load_and_select(path: Path, selectors: tuple[str, ...]) -> list[SpecFile]:
-    """The specs at `path` reduced to the cases the selectors pick."""
+def _load_and_select(
+    path: Path, selectors: tuple[str, ...], excludes: tuple[str, ...] = ()
+) -> list[SpecFile]:
+    """The specs at `path` reduced to the cases the selectors pick, less those that are excluded."""
     try:
         spec_files = load_specs(path)
     except SpecError as e:
         raise CouldNotRun(str(e)) from e
     everything = case_ids(spec_files)
-    spec_files = select_cases(spec_files, selectors)
+    spec_files = select_cases(spec_files, selectors, excludes)
     chosen = case_ids(spec_files)
     if not chosen:
+        if excludes:
+            asked = " ".join(
+                [f"--select {p}" for p in selectors] + [f"--exclude {p}" for p in excludes]
+            )
+            raise CouldNotRun(
+                f"no case is left after {asked}; the cases are: {', '.join(everything)}"
+            )
         raise CouldNotRun(
             f"no case matches {', '.join(selectors)}; the cases are: {', '.join(everything)}"
         )
-    if selectors:
+    if selectors or excludes:
         click.echo(f"Selected {len(chosen)} of {len(everything)} cases.", err=True)
     return spec_files
+
+
+def _say_which_cases_bring_sql(
+    spec_files: list[SpecFile],
+    raw_config: dict[str, Any],
+    profiles: ProfilesChoice,
+    target: str | None,
+) -> None:
+    """A line before the run when some of the cases that will run bring SQL of their own: they run
+    against the warehouse more than a unit test does, and where is the target of the profile."""
+    own, total = own_sql_count(spec_files)
+    if not own:
+        return
+    found = profile_target(profiles.directory, os.environ, raw_config.get("profile"), target)
+    where = f"the target '{found[0]}' ({found[1]})" if found else "the target of your profile"
+    click.echo(
+        f"Cases with SQL of their own (tag {OWN_SQL_TAG}): {own} of {total}. They run against "
+        f"{where}; leave them out with --exclude tag:{OWN_SQL_TAG}.",
+        err=True,
+    )
 
 
 def _check_arguments(spec_files: list[SpecFile], raw_config: dict[str, Any], root: Path) -> None:

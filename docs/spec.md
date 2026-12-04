@@ -436,6 +436,50 @@ can say which adapters it is for:
   `profiles.yml` cannot be found), every case runs and the tool says so.
 - `--list` prints every selected case, also those that would be skipped: it reads no profile.
 
+## Tags, and picking the cases
+
+A case can carry tags, to pick it or to leave it out:
+
+```yaml
+  - macro: upsert_orders
+    cases:
+      - name: updates_the_changed_orders_and_adds_the_new_ones
+        tags: [dml, orders]
+        # setup, given and expect as usual
+```
+
+- `tags` is a list of names, at least one, none repeated: letters, digits, `_` and `-` (no `:`, which
+  is the sign of a selector). A tag is case-sensitive, as in dbt.
+- The tool gives the tag **`own-sql`** to every case that brings SQL of its own, a `setup` or an
+  `expect.query`, without the author writing it. It says that the case runs against the warehouse
+  more than a unit test does; it does not say that the macro writes. A case that looks plain, whose
+  macro runs DDL, is not told by the tool: tag it yourself.
+- `--select` and `--exclude` take, besides a macro name and `macro::case`, `tag:NAME`:
+
+  ```bash
+  dbt-macro-test run --select tag:dml                      # the cases with the tag
+  dbt-macro-test run --exclude tag:own-sql                 # all the cases, less those that bring SQL
+  dbt-macro-test run --select upsert_orders --exclude tag:slow
+  ```
+
+- Several `--select` are a union. `--exclude` takes away from what `--select` picked, or from all the
+  cases when there is no `--select`; a case that is selected and excluded is left out.
+- A case that is left out is not shown, as with `--select` alone (only the cases skipped for the
+  adapter are said to be skipped). `--list` prints what is left. When nothing is left, the tests
+  could not be run (exit code 2).
+- Before the run, when some of the cases that will run bring SQL of their own, the tool says how
+  many, and the target and the adapter they run against: `Cases with SQL of their own (tag
+  own-sql): 1 of 3. They run against the target 'dev' (duckdb); leave them out with --exclude
+  tag:own-sql.` It is a notice, not a refusal, and `--list` does not print it.
+
+In CI, leave the cases that bring SQL of their own out of the job that uses a real warehouse, and
+run them on a local or a throwaway target:
+
+```bash
+dbt-macro-test run --target warehouse --exclude tag:own-sql
+dbt-macro-test run --target local --select tag:own-sql
+```
+
 ## Overrides
 
 A case can override what a macro reads from its surroundings, with the same

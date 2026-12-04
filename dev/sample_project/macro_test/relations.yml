@@ -32,6 +32,9 @@ macros:
             - {id: 1, status: open}
             - {id: 2, status: shipped}
             - {id: 3, status: open}
+        # a tag to pick by: --select tag:dml. The tool also gives every case that has a setup
+        # or an expect.query the tag own-sql, without it being written here.
+        tags: [dml]
 
   - macro: record_update                           # a macro that reads `this`, for a post-hook
     cases:
@@ -54,6 +57,7 @@ macros:
           rows:
             - {is_this: false, is_recent: false}   # another table is left as it was
             - {is_this: true, is_recent: true}
+        tags: [dml]
       - name: updates_a_table_that_is_there_and_does_not_add_it_twice
         setup:
           relations:
@@ -67,6 +71,7 @@ macros:
           query: select count(*) as n, bool_and(updated_at > timestamp '2020-01-01') as is_recent from {{ relations.registry }}
           rows:
             - {n: 1, is_recent: true}
+        tags: [dml]
 
   - macro: remove_cancelled
     cases:
@@ -87,6 +92,7 @@ macros:
           rows:
             - {id: 1, status: open}
             - {id: 3, status: shipped}
+        tags: [dml]
 
   - macro: order_total
     cases:
@@ -124,6 +130,7 @@ macros:
           query: select id, status from {{ relations.archive }}
           rows:
             - {id: 2, status: cancelled}
+        tags: [dml]
 
   - macro: order_columns                           # a macro that reads through `adapter`
     cases:
