@@ -21,6 +21,10 @@ from dbt_macro_test.spec.setup import RELATION_MARK, SetupRelation, rows_to_sele
 _TYPES = ("literal", "jinja")
 _FORMATS = ("dict", "csv", "sql")
 _IDENTIFIER = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+# A tag: no colon, which is the sign of a selector (`tag:slow`); case-sensitive, as in dbt.
+_TAG = re.compile(r"^[A-Za-z0-9_-]+$")
+# The tag that the tool gives to a case that brings SQL of its own, without the author writing it.
+OWN_SQL_TAG = "own-sql"
 _MACRO_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)?$")
 
 
@@ -52,12 +56,20 @@ class Case:
     inputs: tuple[GivenInput, ...] = ()
     execute: bool = False
     adapters: tuple[str, ...] = ()  # the adapters the case is for; none: every adapter
+    tags: tuple[str, ...] = ()  # the tags the author wrote, in the order written
 
     @property
     def runs_own_sql(self) -> bool:
         """Whether the case brings SQL of its own: relations to make, and a query that says what
         to compare. Such a case runs against the warehouse more than a unit test does."""
         return bool(self.setup) or self.query is not None
+
+    @property
+    def all_tags(self) -> tuple[str, ...]:
+        """The tags the author wrote, and `own-sql` when the case brings SQL of its own, once."""
+        if self.runs_own_sql and OWN_SQL_TAG not in self.tags:
+            return (*self.tags, OWN_SQL_TAG)
+        return self.tags
 
     def model_sql(self, call: str, relation_prefix: str = "") -> str:
         """The throwaway model of the case: what dbt compares with the expected rows.
@@ -378,6 +390,22 @@ def _parse_adapters(value: Any, path: Path, where: str) -> tuple[str, ...]:
     return tuple(dict.fromkeys(name.lower() for name in names))
 
 
+def _parse_tags(value: Any, path: Path, where: str) -> tuple[str, ...]:
+    """`tags: [dml, nightly]`: what a case is called, for `--select tag:dml` and `--exclude`."""
+    here = f"{where}.tags"
+    names = _list(value, path, here)
+    if not names:
+        raise _fail(path, here, "must name at least one tag (leave it out for none)")
+    seen: set[str] = set()
+    for name in names:
+        if not isinstance(name, str) or not _TAG.match(name):
+            raise _fail(path, here, f"{name!r} is not a tag name: letters, digits, _ and - only")
+        if name in seen:
+            raise _fail(path, here, f"{name!r} is repeated")
+        seen.add(name)
+    return tuple(names)
+
+
 def _parse_run(value: Any, path: Path, where: str, query: str | None) -> bool:
     """`run: call` (the default: the macro is run for what it does) or `run: execute` (what the
     macro returns is a statement, and the tool runs it). Whether the case executes."""
@@ -495,7 +523,7 @@ def _parse_case(entry: Any, path: Path, where: str) -> Case:
         path,
         where,
         required=["name", "expect"],
-        optional=["given", "output", "overrides", "setup", "run", "adapters"],
+        optional=["given", "output", "overrides", "setup", "run", "adapters", "tags"],
     )
     name = _parse_name(body["name"], path, where)
     output = _parse_output(body.get("output", Output.EXPRESSION.label), path, where)
@@ -518,6 +546,7 @@ def _parse_case(entry: Any, path: Path, where: str) -> Case:
     setup = _parse_setup(body["setup"], path, where) if "setup" in body else ()
     execute = _parse_run(body.get("run", "call"), path, where, query)
     adapters = _parse_adapters(body["adapters"], path, where) if "adapters" in body else ()
+    tags = _parse_tags(body["tags"], path, where) if "tags" in body else ()
     return Case(
         name=name,
         arguments=arguments,
@@ -530,4 +559,5 @@ def _parse_case(entry: Any, path: Path, where: str) -> Case:
         inputs=inputs,
         execute=execute,
         adapters=adapters,
+        tags=tags,
     )

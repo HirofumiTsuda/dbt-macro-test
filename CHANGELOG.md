@@ -10,6 +10,19 @@ All notable changes are listed here, newest first. The format follows
      what it is for. It is the head of the GitHub release, which the release workflow makes from
      this entry (.github/scripts/release_notes.py), and a release without it does not get built. -->
 
+### Added
+
+- `tags: [...]` on a case, and `--select tag:NAME` / `--exclude PATTERN`. A tag is letters, digits, `_`
+  and `-`, and is case-sensitive; `--exclude` takes the same patterns as `--select` (a macro name,
+  `macro::case`, `tag:NAME`) and takes away from what `--select` picked, or from all the cases when
+  there is no `--select`. A case that is left out is not shown; when nothing is left the tests could not
+  be run (exit code 2).
+- The tool gives the tag `own-sql` to every case that brings SQL of its own (a `setup` or an
+  `expect.query`), without the author writing it, so that a CI job on a real warehouse can leave such
+  cases out with `--exclude tag:own-sql` and a job on a local target can run them with
+  `--select tag:own-sql`. Before a run that includes some, one line says how many, and the target and the
+  adapter they run against (a notice, not a refusal). #88.
+
 ## [0.4.1] - 2026-12-01
 
 Easier to find on PyPI: a summary that says the tool is for macros that merge, insert or delete, more of

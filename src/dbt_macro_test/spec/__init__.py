@@ -15,11 +15,13 @@ from dbt_macro_test.spec.select import (
     case_id,
     case_ids,
     for_adapter,
+    own_sql_count,
     select_cases,
     split_isolated,
 )
 from dbt_macro_test.spec.setup import RELATION_MARK, SetupRelation
 from dbt_macro_test.spec.spec import (
+    OWN_SQL_TAG,
     Case,
     MacroSpec,
     Overrides,
@@ -31,6 +33,7 @@ from dbt_macro_test.spec.spec import (
 )
 
 __all__ = [
+    "OWN_SQL_TAG",
     "Case",
     "ExpectedError",
     "ExpectedWarning",
@@ -53,6 +56,7 @@ __all__ = [
     "case_ids",
     "find_spec_files",
     "for_adapter",
+    "own_sql_count",
     "load_spec_file",
     "load_specs",
     "select_cases",

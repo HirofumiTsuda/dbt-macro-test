@@ -1428,3 +1428,151 @@ def test_list_prints_every_case_also_those_for_other_adapters(project: Path) -> 
 
     assert result.exit_code == 0
     assert "safe_divide::only_elsewhere" in result.output.split()
+
+
+TAGGED = """\
+macros:
+  - macro: safe_divide
+    cases:
+      - name: fast_case
+        tags: [fast]
+        given:
+          arguments: {numerator: 10, denominator: 4}
+        expect:
+          rows:
+            - {result: 2.5}
+      - name: slow_case
+        tags: [slow, nightly]
+        given:
+          arguments: {numerator: 10, denominator: 0}
+        expect:
+          rows:
+            - {result: null}
+"""
+
+
+def selected_of(output: str) -> tuple[int, int]:
+    """`Selected 3 of 7 cases.` as (3, 7)."""
+    line = next(line for line in output.splitlines() if line.startswith("Selected "))
+    chosen, _, total = line.removeprefix("Selected ").removesuffix(" cases.").partition(" of ")
+    return int(chosen), int(total)
+
+
+def test_select_by_tag_runs_only_the_cases_that_have_it(small_project: Path) -> None:
+    (small_project / "macro_test" / "tagged.yml").write_text(TAGGED)
+
+    result = CliRunner().invoke(
+        main, ["run", "--select", "tag:slow", str(small_project / "macro_test")]
+    )
+
+    assert result.exit_code == 0, result.output
+    assert selected_of(result.output)[0] == 1
+    assert "slow_case" in result.output
+    assert "fast_case" not in result.output
+
+
+def test_exclude_leaves_out_the_cases_that_have_the_tag(small_project: Path) -> None:
+    (small_project / "macro_test" / "tagged.yml").write_text(TAGGED)
+
+    result = CliRunner().invoke(
+        main, ["run", "--exclude", "tag:slow", str(small_project / "macro_test")]
+    )
+
+    chosen, total = selected_of(result.output)
+    assert result.exit_code == 0, result.output
+    assert total - chosen == 1
+    assert "fast_case" in result.output
+    assert "slow_case" not in result.output
+
+
+def test_exclude_takes_away_from_what_select_picked(small_project: Path) -> None:
+    (small_project / "macro_test" / "tagged.yml").write_text(TAGGED)
+
+    result = CliRunner().invoke(
+        main,
+        [
+            "run",
+            "--select",
+            "safe_divide",
+            "--exclude",
+            "tag:slow",
+            str(small_project / "macro_test"),
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    assert selected_of(result.output)[0] == 1
+    assert "\n1 passed" in result.output
+
+
+def test_when_exclude_leaves_nothing_the_tests_could_not_run(small_project: Path) -> None:
+    (small_project / "macro_test" / "tagged.yml").write_text(TAGGED)
+
+    result = CliRunner().invoke(
+        main,
+        ["run", "--select", "tag:slow", "--exclude", "tag:slow", str(small_project / "macro_test")],
+    )
+
+    assert result.exit_code == 2
+    assert "no case is left" in result.output
+    assert "tag:slow" in result.output
+
+
+def test_list_shows_what_the_selection_and_the_exclusion_leave(small_project: Path) -> None:
+    (small_project / "macro_test" / "tagged.yml").write_text(TAGGED)
+
+    result = CliRunner().invoke(
+        main, ["run", "--list", "--exclude", "tag:slow", str(small_project / "macro_test")]
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "safe_divide::fast_case" in result.output
+    assert "safe_divide::slow_case" not in result.output
+
+
+def test_the_cases_that_bring_sql_of_their_own_are_found_by_the_tag_of_the_tool(
+    project: Path,
+) -> None:
+    only = CliRunner().invoke(main, ["run", "--select", "tag:own-sql", str(project / "macro_test")])
+    rest = CliRunner().invoke(
+        main, ["run", "--exclude", "tag:own-sql", str(project / "macro_test")]
+    )
+
+    assert only.exit_code == 0, only.output
+    assert selected_of(only.output)[0] == 1
+    assert "writes_to_a_relation_that_is_not_temporary" in only.output
+    assert rest.exit_code == 0, rest.output
+    chosen, total = selected_of(rest.output)
+    assert total - chosen == 1
+    assert "writes_to_a_relation_that_is_not_temporary" not in rest.output
+
+
+def test_a_run_says_when_cases_bring_sql_of_their_own_and_where_they_run(project: Path) -> None:
+    result = CliRunner().invoke(main, ["run", str(project / "macro_test" / "kept_relations.yml")])
+
+    assert result.exit_code == 0, result.output
+    assert "Cases with SQL of their own (tag own-sql): 1 of 1" in result.output
+    assert "run against the target 'dev' (duckdb)" in result.output
+    assert "--exclude tag:own-sql" in result.output
+
+
+def test_there_is_no_such_notice_when_no_selected_case_brings_sql_of_its_own(
+    project: Path,
+) -> None:
+    plain = CliRunner().invoke(main, ["run", str(project / "macro_test" / "greeting.yml")])
+    left_out = CliRunner().invoke(
+        main, ["run", "--exclude", "tag:own-sql", str(project / "macro_test")]
+    )
+
+    assert plain.exit_code == 0, plain.output
+    assert "SQL of their own" not in plain.output
+    assert "SQL of their own" not in left_out.output
+
+
+def test_list_does_not_make_the_notice(project: Path) -> None:
+    result = CliRunner().invoke(
+        main, ["run", "--list", str(project / "macro_test" / "kept_relations.yml")]
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "SQL of their own" not in result.output

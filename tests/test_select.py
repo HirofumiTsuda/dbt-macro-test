@@ -11,6 +11,7 @@ from dbt_macro_test.spec import (
     SpecFile,
     case_ids,
     for_adapter,
+    own_sql_count,
     select_cases,
     split_isolated,
 )
@@ -193,3 +194,112 @@ def test_a_spec_with_nothing_left_is_dropped() -> None:
 
     assert kept == []
     assert skipped == [("m::pg", ("postgres",))]
+
+
+def tagged(name: str, *tags: str) -> Case:
+    return replace(case(name), tags=tags)
+
+
+def own_sql(name: str, *tags: str) -> Case:
+    return replace(case(name), tags=tags, query="select 1")
+
+
+def tag_specs() -> list[SpecFile]:
+    return [
+        SpecFile(
+            Path("t.yml"),
+            [
+                MacroSpec(
+                    "alpha",
+                    [
+                        tagged("fast_one", "fast"),
+                        tagged("slow_one", "slow", "nightly"),
+                        case("plain"),
+                    ],
+                ),
+                MacroSpec("beta", [tagged("slow_two", "slow"), own_sql("writes")]),
+            ],
+        )
+    ]
+
+
+def test_a_case_has_the_tags_it_names_and_own_sql_when_it_brings_sql_of_its_own() -> None:
+    assert tagged("a", "slow").all_tags == ("slow",)
+    assert case("a").all_tags == ()
+    assert own_sql("a", "dml").all_tags == ("dml", "own-sql")
+    assert own_sql("a").all_tags == ("own-sql",)
+
+
+def test_the_tag_of_the_tool_is_not_repeated_when_the_author_wrote_it() -> None:
+    assert own_sql("a", "own-sql", "dml").all_tags == ("own-sql", "dml")
+
+
+def test_a_tag_selects_the_cases_that_have_it() -> None:
+    assert case_ids(select_cases(tag_specs(), ["tag:slow"])) == [
+        "alpha::slow_one",
+        "beta::slow_two",
+    ]
+    assert case_ids(select_cases(tag_specs(), ["tag:nightly"])) == ["alpha::slow_one"]
+
+
+def test_the_cases_that_bring_sql_of_their_own_are_selected_by_the_tag_of_the_tool() -> None:
+    assert case_ids(select_cases(tag_specs(), ["tag:own-sql"])) == ["beta::writes"]
+
+
+def test_a_tag_is_not_a_macro_name_and_a_whole_name_is_needed() -> None:
+    assert case_ids(select_cases(tag_specs(), ["tag:alpha"])) == []
+    assert case_ids(select_cases(tag_specs(), ["tag:slo"])) == []
+    assert case_ids(select_cases(tag_specs(), ["alpha", "tag:fast"])) == [
+        "alpha::fast_one",
+        "alpha::slow_one",
+        "alpha::plain",
+    ]
+
+
+def test_a_tag_selector_and_a_name_together_are_a_union() -> None:
+    assert case_ids(select_cases(tag_specs(), ["tag:fast", "beta"])) == [
+        "alpha::fast_one",
+        "beta::slow_two",
+        "beta::writes",
+    ]
+
+
+def test_exclude_alone_leaves_all_the_cases_but_those() -> None:
+    assert case_ids(select_cases(tag_specs(), [], exclude=["tag:slow"])) == [
+        "alpha::fast_one",
+        "alpha::plain",
+        "beta::writes",
+    ]
+
+
+def test_exclude_takes_the_same_patterns_as_select() -> None:
+    assert case_ids(select_cases(tag_specs(), [], exclude=["beta"])) == [
+        "alpha::fast_one",
+        "alpha::slow_one",
+        "alpha::plain",
+    ]
+    assert case_ids(select_cases(tag_specs(), [], exclude=["alpha::plain", "tag:own-sql"])) == [
+        "alpha::fast_one",
+        "alpha::slow_one",
+        "beta::slow_two",
+    ]
+
+
+def test_exclude_removes_from_what_select_picked() -> None:
+    assert case_ids(select_cases(tag_specs(), ["alpha"], exclude=["tag:slow"])) == [
+        "alpha::fast_one",
+        "alpha::plain",
+    ]
+
+
+def test_a_case_that_is_both_selected_and_excluded_is_left_out() -> None:
+    assert case_ids(select_cases(tag_specs(), ["tag:slow"], exclude=["tag:slow"])) == []
+
+
+def test_without_select_and_exclude_everything_is_selected() -> None:
+    assert case_ids(select_cases(tag_specs(), [], exclude=[])) == case_ids(tag_specs())
+
+
+def test_the_cases_that_bring_sql_of_their_own_are_counted() -> None:
+    assert own_sql_count(tag_specs()) == (1, 5)
+    assert own_sql_count(specs()) == (0, 5)

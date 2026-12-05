@@ -51,13 +51,13 @@ def resolve_profiles_dir(
     return ProfilesChoice(None, "dbt's default location")
 
 
-def target_adapter(
+def profile_target(
     profiles_dir: Path | None,
     environ: Mapping[str, str],
     profile: str | None,
     target: str | None,
-) -> str | None:
-    """The adapter (the `type` of the target in profiles.yml) that a run would use, or None.
+) -> tuple[str, str] | None:
+    """The name and the adapter (the `type`) of the target that a run would use, or None.
 
     Read from profiles.yml as it is written, where `profiles_dir` is the one that
     `resolve_profiles_dir` chose (None: DBT_PROFILES_DIR, or dbt's own default). The target is the
@@ -79,4 +79,15 @@ def target_adapter(
         return None
     if not isinstance(adapter, str) or "{{" in adapter or "{{" in str(name):
         return None
-    return adapter.strip().lower()
+    return str(name), adapter.strip().lower()
+
+
+def target_adapter(
+    profiles_dir: Path | None,
+    environ: Mapping[str, str],
+    profile: str | None,
+    target: str | None,
+) -> str | None:
+    """The adapter (the `type` of the target in profiles.yml) that a run would use, or None."""
+    found = profile_target(profiles_dir, environ, profile, target)
+    return found[1] if found else None
