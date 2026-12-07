@@ -22,6 +22,12 @@ All notable changes are listed here, newest first. The format follows
   cases out with `--exclude tag:own-sql` and a job on a local target can run them with
   `--select tag:own-sql`. Before a run that includes some, one line says how many, and the target and the
   adapter they run against (a notice, not a refusal). #88.
+- `create: false` on a relation of `setup.relations`, with `type: table` (the default) or `type: view`: the
+  relation is **a name only**. The tool does not make it, it hands the name (one of the run, with the
+  database and the schema of the target) to the macro, which makes the table or the view with its own
+  DDL (`create table ... as`), and the tool drops it at the end like the others, whether the case passed
+  or failed and whether or not the macro made it. Before, such a table stayed in the warehouse. Tried on
+  duckdb. #134.
 
 ## [0.4.1] - 2026-12-01
 

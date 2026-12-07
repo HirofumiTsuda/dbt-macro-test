@@ -258,6 +258,49 @@ def test_a_relation_that_is_not_temporary_is_made_with_false_and_without_make_te
     )
 
 
+def test_a_relation_that_is_only_a_name_is_named_but_not_made_and_is_logged_for_the_drop() -> None:
+    case = sql_case(
+        setup=(
+            SetupRelation("copy", create=False, temporary=False),
+            SetupRelation("shown", create=False, temporary=False, type="view"),
+        ),
+        query="select * from {{ relations.copy }}",
+    )
+
+    lines = case.model_sql("m(a=1)", "_dmt_r_0_").splitlines()
+
+    # named as a relation that is not temporary is: the macro makes a real table
+    assert lines[1] == (
+        "{% set relations.copy = api.Relation.create("
+        "database=target.get('database'), schema=target.schema, "
+        'identifier="_dmt_r_0_copy") %}'
+    )
+    assert lines[2].startswith("{% set relations.shown = api.Relation.create(")
+    # not made: no select, no create_table_as
+    assert not any("create_table_as" in line or "_dmt_sql" in line for line in lines)
+    # logged, with its kind, so that the tool drops it
+    logs = [line for line in lines if line.startswith('{% do log("__dmt_relation__"')]
+    assert len(logs) == 2
+    assert "relations.copy" in logs[0] and '"type": "table"' in logs[0]
+    assert "relations.shown" in logs[1] and '"type": "view"' in logs[1]
+    assert lines[-3:] == ["{% do m(a=1) %}", "{% endif %}", "select * from {{ relations.copy }}"]
+
+
+def test_a_relation_made_by_the_tool_and_one_that_is_only_a_name_can_be_mixed() -> None:
+    case = sql_case(
+        setup=(
+            SetupRelation("src", rows=({"id": 1},)),
+            SetupRelation("copy", create=False, temporary=False),
+        ),
+        query="select * from {{ relations.copy }}",
+    )
+
+    text = case.model_sql("m()", "_dmt_r_0_")
+
+    assert text.count("create_table_as") == 1  # for src only
+    assert text.count("__dmt_relation__") == 2  # both are logged
+
+
 def test_a_relation_named_like_a_method_of_a_dict_is_still_the_relation() -> None:
     sql = sql_case(setup=(SetupRelation("copy", sql="select 1"),), query="select 1").model_sql(
         "m()"

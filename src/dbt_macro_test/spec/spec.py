@@ -104,13 +104,15 @@ class Case:
         lines.append("{% if execute %}")
         for relation in self.setup:
             ref = f"relations.{relation.name}"
-            lines.append(f"{{% set _dmt_sql %}}{relation.select_sql()}{{% endset %}}")
-            flag = to_jinja_literal(relation.temporary)
-            lines.append(f"{{% do run_query(create_table_as({flag}, {ref}, _dmt_sql)) %}}")
+            if relation.create:
+                lines.append(f"{{% set _dmt_sql %}}{relation.select_sql()}{{% endset %}}")
+                flag = to_jinja_literal(relation.temporary)
+                lines.append(f"{{% do run_query(create_table_as({flag}, {ref}, _dmt_sql)) %}}")
+            kind = to_jinja_literal(relation.type)
             lines.append(
                 f'{{% do log("{RELATION_MARK}" ~ tojson({{'
                 f'"database": {ref}.database, "schema": {ref}.schema, '
-                f'"identifier": {ref}.identifier, "type": "table"}}), info=false) %}}'
+                f'"identifier": {ref}.identifier, "type": {kind}}}), info=false) %}}'
             )
         if self.query is not None:
             statement = f"run_query({call})" if self.execute else call
@@ -436,12 +438,24 @@ def _parse_setup(value: Any, path: Path, where: str) -> tuple[SetupRelation, ...
         if not isinstance(name, str) or not _IDENTIFIER.match(name):
             raise _fail(path, f"{here}.relations", f"{name!r} is not a relation name")
         spot = f"{here}.relations.{name}"
-        body = _mapping(entry, path, spot, optional=["rows", "sql", "temporary"])
-        if sum(key in body for key in ("rows", "sql")) != 1:
-            raise _fail(path, spot, "needs exactly one of 'rows' and 'sql'")
+        body = _mapping(entry, path, spot, optional=["rows", "sql", "temporary", "create", "type"])
+        create = body.get("create", True)
+        if not isinstance(create, bool):
+            raise _fail(path, f"{spot}.create", "must be true or false")
         temporary = body.get("temporary", True)
         if not isinstance(temporary, bool):
             raise _fail(path, f"{spot}.temporary", "must be true or false")
+        if not create:
+            relations.append(_name_only(body, path, spot, name, temporary))
+            continue
+        if "type" in body:
+            raise _fail(
+                path,
+                f"{spot}.type",
+                "goes with `create: false`: the tool makes this relation, as the adapter says",
+            )
+        if sum(key in body for key in ("rows", "sql")) != 1:
+            raise _fail(path, spot, "needs exactly one of 'rows' and 'sql'")
         if "sql" in body:
             sql = body["sql"]
             if not isinstance(sql, str) or not sql.strip():
@@ -459,6 +473,27 @@ def _parse_setup(value: Any, path: Path, where: str) -> tuple[SetupRelation, ...
             raise _fail(path, f"{spot}.rows", str(e)) from e
         relations.append(SetupRelation(name, rows=tuple(rows), temporary=temporary))
     return tuple(relations)
+
+
+def _name_only(
+    body: dict[str, Any], path: Path, spot: str, name: str, temporary: bool
+) -> SetupRelation:
+    """`{create: false}`, with an optional `type`: a name that the macro makes a relation under."""
+    if "rows" in body or "sql" in body:
+        raise _fail(
+            path, spot, "a relation with `create: false` is a name only: it has no 'rows' or 'sql'"
+        )
+    if "temporary" in body and temporary:
+        raise _fail(
+            path,
+            f"{spot}.temporary",
+            "`temporary: true` does not go with `create: false`: the macro makes the relation, "
+            "and it is not a temporary one",
+        )
+    kind = body.get("type", "table")
+    if kind not in ("table", "view"):
+        raise _fail(path, f"{spot}.type", f"{kind!r} is not 'table' or 'view'")
+    return SetupRelation(name, temporary=False, create=False, type=kind)
 
 
 def _parse_error(expect: dict[str, Any], path: Path, here: str) -> ExpectedError:

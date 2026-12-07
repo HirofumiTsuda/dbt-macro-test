@@ -54,8 +54,9 @@ macros:
 
 > **A macro that writes, writes to the target of your profile.** Run its cases on a local or a
 > throwaway target (duckdb is enough). The tool drops the relations it makes for a case, whether it
-> passed or failed; a table that your macro makes under a name of its own is not dropped
-> ([#134](https://github.com/HirofumiTsuda/dbt-macro-test/issues/134)). Read
+> passed or failed; a table that your macro makes is dropped too when the case names it
+> (`create: false`, [see the spec](https://github.com/HirofumiTsuda/dbt-macro-test/blob/main/docs/spec.md#a-relation-that-is-only-a-name)),
+> and one that it makes under a name of its own is not. Read
 > [the warning](https://github.com/HirofumiTsuda/dbt-macro-test/blob/main/docs/spec.md#a-macro-that-writes)
 > first. `merge into ... using` needs Postgres 15 or later; this one ran on duckdb, Postgres 17 and
 > Spark (Delta) in CI.
@@ -383,8 +384,8 @@ and the project of the tests, on every pull request; **by hand** is run once, an
 
 Spark runs in a session of its own, on Delta (a `merge` needs a table that takes it), and its
 profile has to say so; see [the spec](https://github.com/HirofumiTsuda/dbt-macro-test/blob/main/docs/spec.md#a-relation-that-is-not-temporary).
-A table that a macro makes under a name of its own is not dropped by the tool
-([#134](https://github.com/HirofumiTsuda/dbt-macro-test/issues/134)).
+A table that a macro makes is dropped when the case gives its name (`create: false`, tried on duckdb
+only); one that it makes under a name of its own is not.
 
 The last column is [fakesnow](https://github.com/tekumara/fakesnow), which emulates Snowflake on
 duckdb in the process, with `dbt-snowflake` in front of it (#155). It is an emulation: it shows that
