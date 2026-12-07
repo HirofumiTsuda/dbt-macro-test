@@ -264,6 +264,52 @@ def test_temporary_must_be_true_or_false(tmp_path: Path, value: str) -> None:
     assert "temporary: must be true or false" in str(error.value)
 
 
+def test_a_relation_with_create_false_is_a_name_only(tmp_path: Path) -> None:
+    text = setup_case(
+        "        setup:\n          relations:\n"
+        "            a: {create: false}\n"
+        "            b: {create: false, type: view}\n"
+        "            c: {rows: [{id: 1}], create: true}\n"
+        "            d: {sql: select 1}\n"
+        "            e: {create: false, temporary: false}\n"
+    )
+
+    (case,) = load_spec_file(write(tmp_path, text)).macros[0].cases
+
+    assert [(r.name, r.create, r.temporary, r.type) for r in case.setup] == [
+        ("a", False, False, "table"),  # named as a relation that is not temporary is
+        ("b", False, False, "view"),
+        ("c", True, True, "table"),
+        ("d", True, True, "table"),
+        ("e", False, False, "table"),
+    ]
+    assert (case.setup[0].rows, case.setup[0].sql) == (None, None)
+    assert case.runs_own_sql is True
+
+
+@pytest.mark.parametrize(
+    ("body", "message"),
+    [
+        ("{create: false, rows: [{id: 1}]}", "a name only"),
+        ("{create: false, sql: select 1}", "a name only"),
+        ("{create: false, temporary: true}", "temporary: true"),
+        ("{create: maybe}", "create: must be true or false"),
+        ("{create: 0}", "create: must be true or false"),
+        ("{rows: [{id: 1}], type: view}", "goes with `create: false`"),
+        ("{create: false, type: materialized_view}", "is not 'table' or 'view'"),
+        ("{create: false, type: 1}", "is not 'table' or 'view'"),
+        ("{}", "needs exactly one of 'rows' and 'sql'"),
+    ],
+)
+def test_a_relation_that_is_only_a_name_is_checked(tmp_path: Path, body: str, message: str) -> None:
+    text = setup_case(f"        setup: {{relations: {{t: {body}}}}}\n")
+
+    with pytest.raises(SpecError) as error:
+        load_spec_file(write(tmp_path, text))
+
+    assert message in str(error.value)
+
+
 def test_a_case_without_sql_of_its_own_is_as_before(tmp_path: Path) -> None:
     (case,) = load_spec_file(write(tmp_path, case_with("{rows: [{r: 1}]}"))).macros[0].cases
 

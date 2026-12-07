@@ -19,19 +19,26 @@ class SetupRelation:
     It is filled by `rows` (a list of mappings) or by `sql` (a select), the author's own. It is
     temporary unless `temporary` is false: what each is is the adapter's to say (dbt's
     `create_table_as` takes the boolean, and the adapter chooses the kind of relation).
+
+    With `create` false it is **a name only** (#134): the tool does not make it, the macro does
+    (a `create table`, a `create view`), and the tool drops it afterwards, as `type` says it is, a
+    table or a view. It has neither rows nor sql, and it is named as a relation that is not
+    temporary is, since what the macro makes is a real relation.
     """
 
     name: str
     rows: tuple[dict[str, Any], ...] | None = None
     sql: str | None = None
     temporary: bool = True
+    create: bool = True
+    type: str = "table"  # of a relation that is only a name: what to drop ("table" or "view")
 
     def select_sql(self) -> str:
         """The select that fills the relation. It is rendered as Jinja when the model is, so it
         may name the relations made before it, `{{ relations.<name> }}`."""
         if self.rows is not None:
             return rows_to_select(self.rows)
-        assert self.sql is not None, "a relation is filled by rows or by sql"
+        assert self.sql is not None, "a relation made by the tool is filled by rows or by sql"
         return self.sql.strip()
 
 

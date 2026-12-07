@@ -325,6 +325,39 @@ Fusion with duckdb).
   for the tables made without a `file_format`). The `file_format` of the project's `models:` does
   not reach the relations of a case. Not tried on any other adapter.
 
+### A relation that is only a name
+
+A macro that runs DDL (`create table ... as`, `create view ...`) makes a relation that the tool does
+not know of, and it would stay in the warehouse. Give the case the name, and say that the tool does
+not make it:
+
+```yaml
+        setup:
+          relations:
+            copy: {create: false}        # a name only: the macro makes the table
+        given:
+          arguments:
+            name: {type: jinja, value: relations.copy}
+        expect:
+          query: select * from {{ relations.copy }}
+```
+
+- **The tool hands the name to the macro** (`relations.copy`) and does not make the relation. The name
+  is one of this run, so two runs at once do not collide, and it is made with the database and the
+  schema of the target, as a relation with `temporary: false` is: what the macro makes is a real
+  relation, not a temporary one.
+- **It is dropped at the end like the others**, whether the case passed or failed, and whether or not
+  the macro made it (the drop says `if exists`, so a name that the macro did not use is not an error).
+- **`type: table`** (the default) **or `type: view`** says what to drop, as dbt's `drop_relation` needs
+  the kind. If the kind is wrong, the drop can fail on some adapters, and the tool says which
+  relations it could not drop.
+- `rows`, `sql` and `temporary: true` do not go with `create: false`: they are errors. `type` goes
+  with `create: false` only.
+- **Tried:** duckdb, in the tests of the tool (a table, a view, a name that the macro did not make, and
+  a case that fails: nothing is left in the file of the database). Not tried on any other adapter.
+- A table that the macro makes under a name of its own, written in the macro, is still not dropped:
+  take the name from the case.
+
 ### A macro that returns a statement
 
 A macro such as `dbt.get_merge_sql` does not run anything: it returns the text of a statement.
