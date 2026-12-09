@@ -2,6 +2,11 @@
 
 **Test dbt macros that merge, insert or delete: give them tables, check the rows they leave. Plain YAML, run by dbt.**
 
+**Unit tests for dbt macros**, including the ones that write. This tests a macro itself: it is not
+dbt's [custom generic tests](https://docs.getdbt.com/best-practices/writing-custom-generic-tests), the
+tests that you write *as* a macro. [Documentation](https://hirofumitsuda.github.io/dbt-macro-test/) ·
+[Guide](https://hirofumitsuda.github.io/dbt-macro-test/guide/) · [PyPI](https://pypi.org/project/dbt-macro-test/)
+
 [![CI](https://github.com/HirofumiTsuda/dbt-macro-test/actions/workflows/ci.yml/badge.svg)](https://github.com/HirofumiTsuda/dbt-macro-test/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/dbt-macro-test.svg)](https://pypi.org/project/dbt-macro-test/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/HirofumiTsuda/dbt-macro-test/blob/main/LICENSE)
