@@ -90,3 +90,10 @@ def test_rows_of_an_input_become_a_select_without_dbt_macros() -> None:
     assert GivenInput("source", ("shop", "payments"), sql=" select 1 as id ").reference == (
         "source('shop', 'payments')"
     )
+
+
+def test_a_relation_is_made_by_the_tool_and_is_a_table_unless_it_says_otherwise() -> None:
+    relation = SetupRelation("t", sql="select 1")
+
+    assert relation.create is True
+    assert relation.type == "table"

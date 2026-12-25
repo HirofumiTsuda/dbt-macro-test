@@ -1576,3 +1576,96 @@ def test_list_does_not_make_the_notice(project: Path) -> None:
 
     assert result.exit_code == 0, result.output
     assert "SQL of their own" not in result.output
+
+
+# macros that run DDL: a table, a view, and one that makes nothing (#134)
+DDL = """{% macro make_copy(name) %}
+  {% do run_query("create table " ~ name ~ " as select 1 as id, 'x' as value") %}
+{% endmacro %}
+{% macro make_view(name) %}
+  {% do run_query("create view " ~ name ~ " as select 1 as id, 'x' as value") %}
+{% endmacro %}
+{% macro make_nothing(name) %}{% endmacro %}
+"""
+
+
+def ddl_project(project: Path, tmp_path: Path) -> Path:
+    (project / "macros" / "ddl.sql").write_text(DDL)
+    return file_database(project, tmp_path)
+
+
+def test_a_table_that_a_macro_makes_under_the_name_of_the_run_is_dropped_afterwards(
+    project: Path, tmp_path: Path
+) -> None:
+    database = ddl_project(project, tmp_path)
+
+    result = run_relations(
+        project,
+        "makes_a_table",
+        "make_copy",
+        setup={"copy": {"create": False}},
+        arguments={"name": relation("copy")},
+        query="select id, value from {{ relations.copy }}",
+        rows=[{"id": 1, "value": "x"}],
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "1 passed" in result.output
+    assert made_by_the_tool(database) == []
+
+
+def test_a_view_that_a_macro_makes_is_dropped_when_the_relation_says_it_is_a_view(
+    project: Path, tmp_path: Path
+) -> None:
+    database = ddl_project(project, tmp_path)
+
+    result = run_relations(
+        project,
+        "makes_a_view",
+        "make_view",
+        setup={"shown": {"create": False, "type": "view"}},
+        arguments={"name": relation("shown")},
+        query="select id, value from {{ relations.shown }}",
+        rows=[{"id": 1, "value": "x"}],
+    )
+
+    assert result.exit_code == 0, result.output
+    assert made_by_the_tool(database) == []
+
+
+def test_a_name_that_the_macro_did_not_make_is_not_an_error_to_drop(
+    project: Path, tmp_path: Path
+) -> None:
+    database = ddl_project(project, tmp_path)
+
+    result = run_relations(
+        project,
+        "makes_nothing",
+        "make_nothing",
+        setup={"copy": {"create": False}},
+        arguments={"name": relation("copy")},
+        query="select 1 as ok",
+        rows=[{"ok": 1}],
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "1 passed" in result.output
+    assert "could not drop" not in result.output
+    assert made_by_the_tool(database) == []
+
+
+def test_a_table_is_dropped_also_when_the_case_fails(project: Path, tmp_path: Path) -> None:
+    database = ddl_project(project, tmp_path)
+
+    result = run_relations(
+        project,
+        "makes_a_table_and_fails",
+        "make_copy",
+        setup={"copy": {"create": False}},
+        arguments={"name": relation("copy")},
+        query="select id, value from {{ relations.copy }}",
+        rows=[{"id": 1, "value": "not x"}],
+    )
+
+    assert result.exit_code == 1
+    assert made_by_the_tool(database) == []

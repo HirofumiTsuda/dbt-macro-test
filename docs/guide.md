@@ -379,6 +379,26 @@ The first case is the `when not matched` side of the `merge` and the second is t
 side. A macro that reads the `config` of the model, rather than `this`, sees the generated model's
 too (see [the spec](spec.md#a-macro-that-writes)).
 
+## A macro that makes its own table
+
+A macro that runs `create table ... as` makes a table that the tool did not make, so it would stay in
+the warehouse. Hand the macro a name from the case, and say that the tool does not make it
+(`create: false`); the tool drops it at the end, as it drops the others:
+
+```yaml
+        setup:
+          relations:
+            copy: {create: false}
+        given:
+          arguments:
+            name: {type: jinja, value: relations.copy}
+        expect:
+          query: select * from {{ relations.copy }}
+```
+
+For a view, add `type: view`. The reference has the rest, and what has been tried:
+[a relation that is only a name](spec.md#a-relation-that-is-only-a-name).
+
 ## A macro that returns a statement
 
 A macro such as `dbt.get_merge_sql` runs nothing: it returns the text of a statement. To see what
