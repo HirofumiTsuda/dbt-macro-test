@@ -10,6 +10,11 @@ All notable changes are listed here, newest first. The format follows
      what it is for. It is the head of the GitHub release, which the release workflow makes from
      this entry (.github/scripts/release_notes.py), and a release without it does not get built. -->
 
+### Changed
+
+- The head of the README says that this is for unit testing a macro, not for dbt's custom generic
+  tests, and links the documentation, so that it shows on the PyPI page too.
+
 ### Added
 
 - `tags: [...]` on a case, and `--select tag:NAME` / `--exclude PATTERN`. A tag is letters, digits, `_`

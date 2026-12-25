@@ -693,7 +693,7 @@ def test_nothing_is_left_in_the_database_after_a_case_that_passes_or_one_that_fa
 
 
 PERSISTENT = """{% macro duckdb__create_table_as(temporary, relation, compiled_code, language='sql',
-                                      partitioned_by=none, sorted_by=none) -%}
+                                      partitioned_by=none, sorted_by=none, table_options=none) -%}
   create table {{ relation.include(database=false, schema=false) }} as ({{ compiled_code }})
 {%- endmacro %}
 """
